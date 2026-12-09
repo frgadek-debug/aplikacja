@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "TerminAI",
+    "slug": "terminai",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "pl.terminai.app"
+    },
+    "android": {
+      "package": "pl.terminai.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1E3FC0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "output": "single",
+      "bundler": "metro",
+      "lang": "pl",
+      "name": "TerminAI",
+      "themeColor": "#E8E6E0",
+      "backgroundColor": "#E8E6E0"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#E8E6E0",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "dark": {
+            "backgroundColor": "#111418"
+          }
+        }
+      ]
+    ],
+    "scheme": "terminai",
+    "backgroundColor": "#E8E6E0",
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
