@@ -121,6 +121,25 @@ importers:
         specifier: ^5.1.2
         version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(terser@5.51.4))
 
+  packages/templates:
+    dependencies:
+      '@terminai/agent':
+        specifier: workspace:*
+        version: link:../agent
+      '@terminai/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      typescript:
+        specifier: ~6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: ^5.1.2
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.11)(vite@8.4.2(@types/node@26.6.11)(terser@5.51.4))
+
   supabase:
     devDependencies:
       '@electric-sql/pglite':

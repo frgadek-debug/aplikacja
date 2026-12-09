@@ -176,3 +176,42 @@ describe('handleInbound', () => {
     expect(out.holdingReply).toEqual({ at: NOW.epochMs + 30 * 60_000, text: expect.stringContaining('Wójcik Płytki odpisze') });
   });
 });
+
+describe('industry rules decided by code', () => {
+  const plumber = { urgentKeywords: ['zalało', 'zalewa', 'leje się', 'pękła rura', 'brak ogrzewania'] };
+  const vet = { industry: 'vet' as const, clinicalKeywords: ['wymiot', 'biegunk', 'kuleje', 'nie je', 'lek'] };
+
+  it('escalates an emergency keyword even when the model calls it a simple question', async () => {
+    const model = new ScriptedModel({ triage: triage({ intent: 'info_question', service_id: null }) });
+    const ctx = context({ business: { ...context().business, ...plumber } });
+    const out = await handleInbound(inbound('Dzień dobry, zalało nam łazienkę, co robić?'), deps(model, ctx));
+    expect(out.route).toMatchObject({ kind: 'escalate', sendEmergencyText: true });
+    expect(out.triage).toMatchObject({ intent: 'urgent', urgency: 'high' });
+  });
+
+  it('escalates an emergency keyword when the model is down', async () => {
+    const model = new ScriptedModel({ triage: { intent: 'nonsense' } });
+    const ctx = context({ business: { ...context().business, ...plumber } });
+    const out = await handleInbound(inbound('Pękła rura w kuchni!'), deps(model, ctx));
+    expect(out).toMatchObject({ route: { kind: 'escalate' }, notify: 'urgent', failure: 'invalid_output' });
+    expect(out.emergencyText).toContain('600 100 200');
+  });
+
+  it('never answers health topics on its own at a vet, even on autopilot', async () => {
+    const model = new ScriptedModel({
+      triage: triage({ intent: 'booking', service_id: 'inspection' }),
+      draft: politeDraft,
+    });
+    const ctx = context({ business: { ...context().business, ...vet }, client: { ...anna, visits: 9 } }, { autonomy: 3 });
+    const out = await handleInbound(inbound('Pies od rana wymiotuje, kiedy możecie go przyjąć?'), deps(model, ctx));
+    expect(out.route.kind).toBe('approval');
+    expect(out.route.kind === 'approval' && out.route.reasons).toContain('clinical_topic');
+  });
+
+  it('puts the template questions into the business block of the prompt', async () => {
+    const model = new ScriptedModel({ triage: triage(), draft: politeDraft });
+    const ctx = context({ business: { ...context().business, questionsToAsk: ['Ile m² ma łazienka?'] } });
+    await handleInbound(inbound('Kiedy?'), deps(model, ctx));
+    expect(model.calls[0]!.businessContext).toContain('- Ile m² ma łazienka?');
+  });
+});

@@ -144,7 +144,8 @@
       "price_above_threshold": "usługa jest droższa niż twój próg.",
       "escalation_requested": "AI prosi, żebyś zajął się tym sam.",
       "empty_reply": "AI nie przygotowało odpowiedzi.",
-      "ai_unavailable": "AI nie mogło przygotować odpowiedzi. Odpisz sam."
+      "ai_unavailable": "AI nie mogło przygotować odpowiedzi. Odpisz sam.",
+      "clinical_topic": "wiadomość dotyczy zdrowia. Na takie AI nigdy nie odpowiada samo."
     },
     "checkTitle": "Zanim wyślesz",
     "checks": {

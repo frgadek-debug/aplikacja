@@ -101,6 +101,7 @@ export function businessContext(b: BusinessProfile): string {
     ...b.services.map(
       (s) => `- ${s.id} | ${s.name} | ${s.durationMin} min | ${priceText(s)} | ${s.onSite ? 'at the client' : 'on site'}${s.aiNotes ? ` | ${s.aiNotes}` : ''}`,
     ),
+    ...(b.questionsToAsk?.length ? ['', 'Before booking or quoting, make sure you know (ask what is missing, one or two questions at a time):', ...b.questionsToAsk.map((q) => `- ${q}`)] : []),
     '',
     'Knowledge base',
     ...b.faq.map((f) => `- Q: ${f.question}\n  A: ${f.answer}`),

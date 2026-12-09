@@ -92,6 +92,18 @@ export interface BusinessProfile {
   website?: string;
   /** What the client gets immediately in an emergency (doc 5.3.8), e.g. a phone number. */
   emergencyInstruction?: string;
+  /**
+   * Words that always mean an emergency in this trade ("zalało", "nie oddycha"). Matched by code,
+   * so an emergency is escalated even if the model misreads it (doc 5.3.8).
+   */
+  urgentKeywords?: string[];
+  /**
+   * Health topics (vets, physiotherapists): the AI never answers them on its own and does no
+   * triage; they always go to a person (doc 11.2, hard-coded escalation).
+   */
+  clinicalKeywords?: string[];
+  /** What the AI should ask before booking or quoting, from the industry template (doc 6). */
+  questionsToAsk?: string[];
   services: AgentService[];
   faq: FaqEntry[];
   style: StyleGuide;

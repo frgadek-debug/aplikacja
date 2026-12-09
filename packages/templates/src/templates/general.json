@@ -1,0 +1,19 @@
+{
+  "id": "general",
+  "industry": "general",
+  "aiSignature": "Asystent AI · {{business}}",
+  "hours": { "mon": ["09:00-17:00"], "tue": ["09:00-17:00"], "wed": ["09:00-17:00"], "thu": ["09:00-17:00"], "fri": ["09:00-17:00"] },
+  "booking": { "minLeadHours": 4, "maxDaysAhead": 60, "stepMin": 15, "windowsByTag": {}, "maxPerDayByTag": {} },
+  "services": [
+    { "id": "consult", "name": "Konsultacja", "durationMin": 30, "onSite": false, "price": { "type": "free" } },
+    { "id": "visit", "name": "Wizyta", "durationMin": 60, "onSite": false, "price": { "type": "quote" } }
+  ],
+  "faq": [
+    { "question": "Jak można zapłacić?", "answer": "Przelewem, kartą albo gotówką." },
+    { "question": "Do kiedy można odwołać wizytę?", "answer": "Bezpłatnie do 24 godzin przed terminem." }
+  ],
+  "questionsToAsk": ["Czego dotyczy sprawa", "Kiedy klientowi pasuje"],
+  "urgentKeywords": [],
+  "clinicalKeywords": [],
+  "clientFields": [{ "id": "notes", "label": "Notatki", "kind": "text" }]
+}
