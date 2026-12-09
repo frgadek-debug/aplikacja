@@ -72,7 +72,8 @@ export function toBusy(e: CalendarEvent, clock: Clock): BusyBlock {
   };
 }
 
-const holidays = [...polishPublicHolidays(2026), ...polishPublicHolidays(2027)];
+/** Public holidays the calendar knows about; no slots are offered on them. */
+export const HOLIDAYS = [...polishPublicHolidays(2026), ...polishPublicHolidays(2027)];
 
 /** Slots the AI may offer for a pending case, best first. */
 export function slotsForCase(c: PendingCase, events: CalendarEvent[], settings: Settings, clock: Clock, business: BusinessInfo): Slot[] {
@@ -83,7 +84,7 @@ export function slotsForCase(c: PendingCase, events: CalendarEvent[], settings: 
     days: 28,
     now: clock,
     workingHours: business.workingHours,
-    holidays,
+    holidays: HOLIDAYS,
     busy,
     service: p.service,
     rules: {

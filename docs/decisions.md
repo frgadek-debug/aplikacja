@@ -20,6 +20,7 @@ Status of the decisions from the product doc (section 9.1 and 18) as of 9 Dec 20
 | Structured answers | JSON schemas (zod) for triage and draft; invalid answers retried once, then the case goes to the owner | Doc 9.4. |
 | AI safety | Model treated as compromised: prices only from the price list, times only from the engine, no other clients' names or numbers, no unknown links, no discounts or promises, honest "I am an AI". Client text escaped and marked as data. Red-team set in `packages/agent/src/redteam`. | Doc 5.3.7, 9.5. |
 | First launch | Welcome, then five steps: industry, name, hours, services, AI level. The template fills everything; the owner only trims. Demo is one tap away. | Doc 4 point 6 and section 6; activation goal < 15 min to the first draft (doc 16). |
+| Manual entries | Visits and blocked time from the + button. Start times come from the engine (half hours plus the start of each gap); the owner may open 6:00–22:00 on any day. Overlaps with visits and holds are refused in the app, as the database refuses them. | Doc 14 phase 1 (calendar: blocks) and 9.3. |
 | AI level at sign-up | Only "off" or "drafts" (drafts recommended); auto-sending is unlocked later in Assistant | Doc 5.3.4 (drafts are the default) and 7.2 (trust grows step by step). |
 | AI disclosure | Added by code, not the model: full intro on the first automatic message, AI signature on every automatic one, light marking on approved drafts (owner can switch it off) | Doc 11.2 decision. |
 

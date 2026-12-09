@@ -20,6 +20,7 @@ import { Icon } from '../../ui/Icon';
 import { Press } from '../../ui/Pressable';
 import { COLUMN } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
+import { TimeStepper } from '../../ui/TimeStepper';
 import {
   canNudge,
   emptyDraft,
@@ -430,51 +431,6 @@ function RangeEditor({
   );
 }
 
-function TimeStepper({
-  label,
-  caption,
-  value,
-  canDown,
-  canUp,
-  onStep,
-}: {
-  label: string;
-  caption: string;
-  value: string;
-  canDown: boolean;
-  canUp: boolean;
-  onStep: (dir: -1 | 1) => void;
-}) {
-  const t = useTheme();
-  const { t: tr } = useTranslation();
-  const btn = (dir: -1 | 1, enabled: boolean) => (
-    <Press
-      accessibilityRole="button"
-      accessibilityLabel={tr(dir < 0 ? 'setup.earlier' : 'setup.later', {
-        label,
-      })}
-      accessibilityState={{ disabled: !enabled }}
-      disabled={!enabled}
-      onPress={() => onStep(dir)}
-      style={[styles.stepBtn, { backgroundColor: t.tile2, opacity: enabled ? 1 : 0.35 }]}
-    >
-      <Icon name={dir < 0 ? 'left' : 'right'} color={t.ink} />
-    </Press>
-  );
-  return (
-    <View style={styles.stepper} accessibilityLabel={`${label}: ${value}`}>
-      <Text variant="strong" style={{ flex: 1 }}>
-        {caption}
-      </Text>
-      {btn(-1, canDown)}
-      <Text tabular accessibilityLiveRegion="polite" style={[styles.time, { color: t.ink }]}>
-        {value}
-      </Text>
-      {btn(1, canUp)}
-    </View>
-  );
-}
-
 function ServicesStep({ draft, onToggle }: { draft: SetupDraft; onToggle: (id: string) => void }) {
   const { t: tr } = useTranslation();
   const services = TEMPLATES[draft.industry ?? 'general'].services;
@@ -626,28 +582,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.sm,
-  },
-  stepper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingLeft: 16,
-    paddingRight: 8,
-    minHeight: 64,
-  },
-  stepBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  time: {
-    fontFamily: fonts.semibold,
-    fontSize: 20,
-    minWidth: 64,
-    textAlign: 'center',
   },
   service: {
     flexDirection: 'row',

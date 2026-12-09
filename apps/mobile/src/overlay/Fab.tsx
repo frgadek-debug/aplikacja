@@ -15,6 +15,7 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
   const open = useUi((s) => s.fabOpen);
   const setOpen = useUi((s) => s.setFab);
   const toast = useUi((s) => s.showToast);
+  const openSheet = useUi((s) => s.openSheet);
   const trades = useTradesWording();
 
   const item = (icon: IconName, title: string, sub: string, onPress: () => void) => (
@@ -29,18 +30,13 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
     </Press>
   );
 
-  const soon = (feature: string) => () => {
-    setOpen(false);
-    toast(tr('toast.soon', { feature }));
-  };
-
   return (
     <>
       {open && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,12,16,0.28)' }]} onPress={() => setOpen(false)} accessibilityElementsHidden importantForAccessibility="no" />}
       {open && (
         <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.tile, bottom: bottom + 68, right }]}>
-          {item('visit', tr('fab.addVisit'), tr(trades ? 'fab.addVisitSub' : 'fab.addVisitSubGeneric'), soon(tr('fab.addVisit')))}
-          {item('lock', tr('fab.block'), tr('fab.blockSub'), soon(tr('fab.block')))}
+          {item('visit', tr('fab.addVisit'), tr(trades ? 'fab.addVisitSub' : 'fab.addVisitSubGeneric'), () => openSheet({ type: 'newEvent', mode: 'visit' }))}
+          {item('lock', tr('fab.block'), tr('fab.blockSub'), () => openSheet({ type: 'newEvent', mode: 'block' }))}
           {item('sick', tr('fab.sick'), tr('fab.sickSub'), () => {
             setOpen(false);
             toast(tr('toast.sick'));

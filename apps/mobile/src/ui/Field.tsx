@@ -46,14 +46,14 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
 
 const styles = StyleSheet.create({
   wrap: { gap: 8 },
-  // On the web the cobalt border is the focus ring, so the browser's own outline is dropped.
   input: {
     minHeight: 54,
     borderRadius: radius.md,
-    borderWidth: 1.5,
+    borderWidth: 2,
     paddingHorizontal: 16,
     fontFamily: fonts.regular,
     fontSize: 17,
-    ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
+    // On the web the cobalt border is the focus ring; React Native's types do not know "none".
+    ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
 });
