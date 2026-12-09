@@ -114,3 +114,10 @@ describe('validateActions', () => {
     expect(rejected.map((r) => r.reason)).toEqual(['slot_not_offered', 'not_this_clients_appointment', 'other_client_data', 'too_long']);
   });
 });
+
+describe('issue details', () => {
+  it('quote the original words, with Polish letters, not the folded match', () => {
+    const issues = validateReply('Dostanie Pani zniżkę i gwarantuję termin.', ctx());
+    expect(issues.map((i) => i.detail)).toEqual(['zniżkę', 'gwarantuję']);
+  });
+});

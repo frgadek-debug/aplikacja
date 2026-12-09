@@ -21,6 +21,19 @@ export function fold(text: string): string {
     .replace(/[̀-ͯ]/g, '');
 }
 
+/**
+ * The original words behind a match found in `fold(text)`. Folding keeps one character per
+ * character for NFC text, so indexes line up; the span is widened to whole words.
+ */
+export function originalSpan(text: string, index: number, length: number): string {
+  if (fold(text).length !== text.length) return text.slice(index, index + length);
+  let start = index;
+  let end = index + length;
+  while (start > 0 && /[\p{L}\p{N}]/u.test(text[start - 1]!)) start--;
+  while (end < text.length && /[\p{L}\p{N}]/u.test(text[end]!)) end++;
+  return text.slice(start, end);
+}
+
 export function escapeRegExp(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

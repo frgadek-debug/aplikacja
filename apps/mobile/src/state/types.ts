@@ -55,6 +55,8 @@ export interface Conversation {
   intent: Intent;
   /** What the AI did on its own (from the AI log). */
   aiDid?: string;
+  /** Finished visits or jobs; autopilot books on its own only for regulars. */
+  visits: number;
   messages: Message[];
 }
 
@@ -112,6 +114,8 @@ export interface Settings {
   channelModes: Record<ChannelType, ChannelMode>;
   rules: Record<RuleId, boolean>;
   style: StyleSettings;
+  /** Light AI marking on drafts the owner approves (doc 11.2: on by default, owner may turn it off). */
+  draftDisclosure: boolean;
   trustAsked: boolean;
 }
 

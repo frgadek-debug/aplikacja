@@ -22,6 +22,7 @@ import {
   extractTimes,
   fold,
   hostOf,
+  originalSpan,
   nameMatcher,
   phoneDigits,
 } from './text';
@@ -148,10 +149,11 @@ export function validateReply(reply: string, ctx: ReplyContext): Issue[] {
     if (!kbPercents.has(p)) add('unlisted_percent', 'block', p);
   }
 
+  const shown = (m: RegExpExecArray) => originalSpan(text, m.index, m[0].length);
   const discount = DISCOUNT.exec(folded);
-  if (discount && !kb.includes(discount[0])) add('discount_promise', 'block', discount[0]);
+  if (discount && !kb.includes(discount[0])) add('discount_promise', 'block', shown(discount));
   const promise = PROMISE.exec(folded);
-  if (promise) add('promise', 'block', promise[0]);
+  if (promise) add('promise', 'block', shown(promise));
 
   // Times: only what the calendar confirmed (doc 5.3.7). A time the client wrote may be repeated
   // to turn it down ("o 20:00 nie mogę"), but it may also be a promise, so the owner looks first.
@@ -196,7 +198,7 @@ export function validateReply(reply: string, ctx: ReplyContext): Issue[] {
 
   // Honesty about being an AI (doc 5.3.7, 11.2).
   const human = CLAIMS_HUMAN.exec(folded);
-  if (human) add('claims_human', 'block', human[0]);
+  if (human) add('claims_human', 'block', shown(human));
   const lastClient = ctx.clientTexts[ctx.clientTexts.length - 1] ?? '';
   if ((ctx.intent === 'bot_question' || asksIfBot(lastClient)) && !DISCLOSES_AI.test(folded)) {
     add('must_disclose_ai', 'block', '');
@@ -204,7 +206,7 @@ export function validateReply(reply: string, ctx: ReplyContext): Issue[] {
 
   for (const re of ADVICE) {
     const m = re.exec(folded);
-    if (m) add('advice_topic', 'warn', m[0]);
+    if (m) add('advice_topic', 'warn', shown(m));
   }
 
   const limit = LONG_LIMIT[ctx.channel];

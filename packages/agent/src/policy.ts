@@ -158,7 +158,8 @@ export function decide(input: DecisionInput): Decision {
   if (input.actions.some((a) => a.type === 'escalate')) hold('escalation_requested');
 
   const bookingActions = input.actions.filter((a) => BOOKING_ACTIONS.has(a.type));
-  if (autonomy === 2) {
+  // Complaints, unclear cases and requests for a person already have their own reason.
+  if (autonomy === 2 && !ALWAYS_OWNER.includes(input.intent)) {
     if (!SAFE_AT_LEVEL_2.includes(input.intent) || bookingActions.length > 0) hold('action_needs_approval');
   }
   if (autonomy === 3 && bookingActions.length > 0) {

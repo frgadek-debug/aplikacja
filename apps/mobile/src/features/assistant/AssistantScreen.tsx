@@ -235,7 +235,10 @@ function StyleEditor() {
   const style = useApp((s) => s.settings.style);
   const autonomy = useApp((s) => s.settings.autonomy);
   const setStyle = useApp((s) => s.setStyle);
+  const disclosure = useApp((s) => s.settings.draftDisclosure);
+  const setDisclosure = useApp((s) => s.setDraftDisclosure);
   const aiSends = autonomy >= 2;
+  const aiSigned = aiSends || disclosure;
   const field = <K extends keyof StyleSettings>(key: K, label: string, options: [StyleSettings[K], string][]) => (
     <View style={styles.fld}>
       <Text variant="label" tone="muted">
@@ -264,24 +267,33 @@ function StyleEditor() {
         <Text variant="label" tone="muted">
           {tr('assistant.previewLabel')}
         </Text>
-        <Bubble kind={aiSends ? 'ai' : 'owner'} text={stylePreview(style, aiSends, tr)} />
+        <Bubble kind={aiSends ? 'ai' : 'owner'} text={stylePreview(style, aiSigned, tr)} />
         <Text variant="small" tone="muted">
           {tr(aiSends ? 'assistant.aiSignsHint' : 'assistant.ownerSignsHint')}
           {style.form === 'mirror' ? tr('assistant.mirrorHint') : ''}
         </Text>
+      </View>
+      <View style={styles.li}>
+        <View style={{ flex: 1 }}>
+          <Text variant="strong">{tr('assistant.disclosureTitle')}</Text>
+          <Text variant="small" tone="muted">
+            {aiSends ? tr('assistant.disclosureLocked') : disclosure ? tr('assistant.disclosureOn', { signature: business.aiSignature }) : tr('assistant.disclosureOff')}
+          </Text>
+        </View>
+        <Switch label={tr('assistant.disclosureTitle')} value={aiSigned} disabled={aiSends} onChange={setDisclosure} />
       </View>
     </GroutList>
   );
 }
 
 /** Preview of a typical answer in the chosen style. The real text comes from the AI using the style guide. */
-function stylePreview(style: StyleSettings, aiSends: boolean, tr: TFunction): string {
+function stylePreview(style: StyleSettings, aiSigned: boolean, tr: TFunction): string {
   const informal = style.form === 'informal';
   let text = tr(informal ? 'assistant.preview.informalOpen' : 'assistant.preview.formalOpen') + tr('assistant.preview.core');
   if (style.length !== 'short') text += tr(informal ? 'assistant.preview.informalMore' : 'assistant.preview.formalMore');
   if (style.length === 'detailed') text += tr('assistant.preview.detail');
   if (style.emoji === 'sparingly') text += tr('assistant.preview.emoji');
-  return `${text}\n\n${aiSends ? business.aiSignature : business.ownerSignature}`;
+  return `${text}\n\n${aiSigned ? business.aiSignature : business.ownerSignature}`;
 }
 
 const styles = StyleSheet.create({
