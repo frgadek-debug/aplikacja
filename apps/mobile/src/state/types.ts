@@ -1,4 +1,5 @@
 import type { LocalDate, Minutes, PlaceId, ServiceSpec, ClientPreferences } from '@terminai/core';
+import type { BusinessSetup } from '@terminai/templates';
 
 export type ChannelType = 'sms' | 'whatsapp' | 'messenger' | 'instagram' | 'email' | 'web_form';
 export const CHANNELS: ChannelType[] = ['sms', 'whatsapp', 'messenger', 'instagram', 'email'];
@@ -131,4 +132,9 @@ export interface Business {
   name: string;
   ownerSignature: string;
   aiSignature: string;
+}
+
+/** The business the app runs for: set up from an industry template, or the demo tiler. */
+export interface BusinessInfo extends BusinessSetup {
+  demo: boolean;
 }

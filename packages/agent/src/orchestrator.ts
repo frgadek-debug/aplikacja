@@ -25,6 +25,7 @@ import {
 import { composeReply, emergencyReply, holdingReply } from './compose';
 import { asksForHuman, asksIfBot, scanInbound, type InjectionSignal } from './injection';
 import type { LanguageModel, ModelFailure, ModelTier, ModelUsage, StructuredRequest, StructuredResult } from './llm/model';
+import { escapeRegExp, fold } from './text';
 import { contactSkip, decide, inQuietHours, type Clock, type Notify, type Route } from './policy';
 import { DRAFT_INSTRUCTIONS, TRIAGE_INSTRUCTIONS, businessContext, draftInput, triageInput, type PromptInput } from './prompt';
 import { DraftSchema, TriageSchema, type Triage } from './schema';
@@ -159,6 +160,17 @@ function sanitizeTriage(t: Triage, ctx: AgentContext, text: string): Triage {
   };
 }
 
+/** Keyword match on folded text, whole-word prefixes: "zalał" finds "zalało", "zalała". */
+export function mentions(text: string, keywords: readonly string[] | undefined): string | null {
+  if (!keywords?.length) return null;
+  const t = fold(text);
+  for (const k of keywords) {
+    const f = fold(k).trim();
+    if (f && new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(f)}`, 'u').test(t)) return k;
+  }
+  return null;
+}
+
 function serviceFor(t: Triage, ctx: AgentContext): AgentService | undefined {
   const byId = (id: string | null | undefined) => ctx.business.services.find((s) => s.id === id);
   if (t.service_id) return byId(t.service_id);
@@ -211,6 +223,22 @@ function draftTier(t: Triage, historyLength: number): ModelTier {
   return 'fast';
 }
 
+/** The parts of a decision that do not depend on the model. */
+function decisionInput(ctx: AgentContext, msg: InboundMessage, now: Clock, signals: InjectionSignal[], windowOpen: boolean, random?: () => number) {
+  return {
+    settings: ctx.settings,
+    channel: msg.channel,
+    client: ctx.client,
+    now,
+    aiMessagesLastHour: ctx.aiMessagesLastHour,
+    automatedSender: false,
+    windowOpen,
+    hasEmergencyText: !!ctx.business.emergencyInstruction,
+    signals,
+    random,
+  };
+}
+
 export async function handleInbound(msg: InboundMessage, deps: AgentDeps): Promise<AgentOutcome> {
   const base = { conversationId: msg.conversationId, externalId: msg.externalId, holds: [], usage: [] as ModelUsage[] };
   if (await deps.alreadyHandled(msg.externalId)) {
@@ -253,22 +281,28 @@ export async function handleInbound(msg: InboundMessage, deps: AgentDeps): Promi
     { tier: 'fast', task: 'triage', instructions: TRIAGE_INSTRUCTIONS, businessContext: business, input: triageInput(prompt), schema: TriageSchema, maxTokens: 2000 },
     usage,
   );
-  if (!triaged.ok) return aiUnavailable(triaged.error);
+  // Emergencies named by the industry template escalate whatever the model thought, and even when
+  // the model is down (doc 5.3.8).
+  const urgentWord = mentions(msg.text, ctx.business.urgentKeywords);
+  if (!triaged.ok) {
+    if (!urgentWord) return aiUnavailable(triaged.error);
+    const d = decide({ ...decisionInput(ctx, msg, now, signals, windowOpen, deps.random), intent: 'urgent', urgency: 'high', confidence: 1, reply: '', actions: [], services: [], issues: [] });
+    const emergencyText = d.route.kind === 'escalate' && d.route.sendEmergencyText ? (emergencyReply(ctx.business) ?? undefined) : undefined;
+    return { ...base, route: d.route, notify: d.notify, autonomy: d.autonomy, signals, emergencyText, failure: triaged.error };
+  }
   const triage = sanitizeTriage(triaged.value, ctx, msg.text);
+  if (urgentWord) {
+    triage.intent = 'urgent';
+    triage.urgency = 'high';
+  }
+  const clinical = mentions(msg.text, ctx.business.clinicalKeywords) !== null;
 
   const decisionBase = {
-    settings: ctx.settings,
-    channel: msg.channel,
-    client: ctx.client,
+    ...decisionInput(ctx, msg, now, signals, windowOpen, deps.random),
     intent: triage.intent,
     urgency: triage.urgency,
-    now,
-    aiMessagesLastHour: ctx.aiMessagesLastHour,
     automatedSender: triage.automated_sender,
-    windowOpen,
-    hasEmergencyText: !!ctx.business.emergencyInstruction,
-    signals,
-    random: deps.random,
+    clinical,
   };
 
   // Spam, emergencies, level 0 and plain thanks need no drafted reply.

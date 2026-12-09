@@ -1,0 +1,40 @@
+{
+  "id": "trades",
+  "industry": "trades",
+  "aiSignature": "Asystent AI firmy {{business}}",
+  "hours": { "mon": ["08:00-17:00"], "tue": ["08:00-17:00"], "wed": ["08:00-17:00"], "thu": ["08:00-17:00"], "fri": ["08:00-17:00"], "sat": ["08:00-13:00"] },
+  "booking": {
+    "minLeadHours": 12,
+    "maxDaysAhead": 90,
+    "stepMin": 15,
+    "windowsByTag": {
+      "inspection": { "mon": ["15:00-17:00"], "tue": ["15:00-17:00"], "wed": ["15:00-17:00"], "thu": ["15:00-17:00"], "fri": ["15:00-17:00"], "sat": ["08:00-12:00"] }
+    },
+    "maxPerDayByTag": { "inspection": 2 }
+  },
+  "services": [
+    { "id": "inspection", "name": "Oględziny i wycena", "durationMin": 45, "onSite": true, "price": { "type": "free" }, "tag": "inspection", "aiNotes": "Przy pytaniu o cenę zlecenia najpierw zaproponuj bezpłatne oględziny." },
+    { "id": "bathroom", "name": "Łazienka pod klucz (płytki)", "durationMin": 480, "onSite": true, "price": { "type": "from", "min": 120, "unit": "m²" }, "requiresApproval": true, "aiNotes": "Zlecenie na kilka dni. Podawaj najbliższy wolny termin rozpoczęcia, nigdy ostatecznej ceny." },
+    { "id": "kitchen", "name": "Płytki nad blatem w kuchni", "durationMin": 360, "onSite": true, "price": { "type": "range", "min": 90, "max": 140, "unit": "m²" } },
+    { "id": "grout", "name": "Fugowanie", "durationMin": 240, "onSite": true, "price": { "type": "range", "min": 300, "max": 600 } },
+    { "id": "silicone", "name": "Silikonowanie", "durationMin": 60, "onSite": true, "price": { "type": "fixed", "min": 150 } },
+    { "id": "repair", "name": "Wymiana kilku płytek", "durationMin": 120, "onSite": true, "price": { "type": "from", "min": 200 } }
+  ],
+  "faq": [
+    { "question": "Gdzie pracujesz?", "answer": "W mieście i okolicach do 30 km." },
+    { "question": "Jak można zapłacić?", "answer": "Przelewem lub gotówką po odbiorze prac." },
+    { "question": "Kto kupuje płytki i chemię?", "answer": "Zwykle klient. Przed zakupem chętnie doradzę, ile i czego kupić." },
+    { "question": "Ile trwa łazienka?", "answer": "Zwykle 5–8 dni roboczych, zależnie od metrażu i przerw na schnięcie." },
+    { "question": "Czy jest gwarancja?", "answer": "24 miesiące gwarancji na wykonane prace." }
+  ],
+  "questionsToAsk": ["Adres albo dzielnica", "Metraż (m² podłogi i ścian)", "Jakie prace (skucie, hydroizolacja, płytki, fugowanie)", "Czy płytki są już kupione", "Zdjęcia pomieszczenia", "Od kiedy można zacząć"],
+  "urgentKeywords": ["zalało", "zalewa", "leje się", "przecieka", "cieknie z", "pękła rura"],
+  "clinicalKeywords": [],
+  "clientFields": [
+    { "id": "address", "label": "Adres", "kind": "text" },
+    { "id": "area", "label": "Metraż (m²)", "kind": "number" },
+    { "id": "scope", "label": "Zakres prac", "kind": "text" },
+    { "id": "materials", "label": "Kto kupuje materiał", "kind": "text" },
+    { "id": "photos", "label": "Zdjęcia", "kind": "photos" }
+  ]
+}

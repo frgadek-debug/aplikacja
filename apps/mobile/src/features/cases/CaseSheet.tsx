@@ -44,6 +44,7 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
   const events = useApp((s) => s.events);
   const conversations = useApp((s) => s.conversations);
   const settings = useApp((s) => s.settings);
+  const business = useApp((s) => s.business);
   const selectSlot = useApp((s) => s.selectSlot);
   const setDraftText = useApp((s) => s.setDraftText);
   const approve = useApp((s) => s.approveCase);
@@ -61,8 +62,8 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
   const channel = tr(`channels.${v.channel}`);
   const complaint = c.intent === 'complaint';
   const slot = slots[c.selected] ?? slots[0];
-  const text = draftText(c, slot, settings.draftDisclosure);
-  const caseInput: CaseInput = { c, conversation: v, conversations, settings, slots, selected: slot, text };
+  const text = draftText(c, slot, settings.draftDisclosure, business);
+  const caseInput: CaseInput = { business, c, conversation: v, conversations, settings, slots, selected: slot, text };
   const waits = waitingLine(caseInput, tr);
   const issues = ownerChecks({ ...caseInput, text: editing ? editValue : text });
   const lastClient = [...v.messages].reverse().find((m) => m.author === 'client');
@@ -101,7 +102,7 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
 
   const saveEdit = () => {
     const next = editValue.trim();
-    setDraftText(c.id, next && next !== draftText({ ...c, editedText: null }, slot, settings.draftDisclosure).trim() ? editValue : null);
+    setDraftText(c.id, next && next !== draftText({ ...c, editedText: null }, slot, settings.draftDisclosure, business).trim() ? editValue : null);
     setEditing(false);
   };
 

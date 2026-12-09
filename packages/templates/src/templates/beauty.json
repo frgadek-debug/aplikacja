@@ -1,0 +1,28 @@
+{
+  "id": "beauty",
+  "industry": "beauty",
+  "aiSignature": "Asystent AI salonu {{business}}",
+  "hours": { "mon": ["10:00-18:00"], "tue": ["09:00-19:00"], "wed": ["09:00-19:00"], "thu": ["09:00-19:00"], "fri": ["09:00-19:00"], "sat": ["09:00-15:00"] },
+  "booking": { "minLeadHours": 2, "maxDaysAhead": 60, "stepMin": 15, "windowsByTag": {}, "maxPerDayByTag": {} },
+  "services": [
+    { "id": "cut_women", "name": "Strzyżenie damskie", "durationMin": 60, "onSite": false, "price": { "type": "from", "min": 90 }, "aiNotes": "Zapytaj o długość włosów." },
+    { "id": "cut_men", "name": "Strzyżenie męskie", "durationMin": 30, "onSite": false, "price": { "type": "fixed", "min": 60 } },
+    { "id": "color", "name": "Koloryzacja", "durationMin": 180, "onSite": false, "price": { "type": "from", "min": 250 }, "requiresApproval": true, "aiNotes": "Czas zależy od długości włosów: krótkie 2 h, długie do 3,5 h." },
+    { "id": "blowdry", "name": "Modelowanie", "durationMin": 45, "onSite": false, "price": { "type": "fixed", "min": 70 } },
+    { "id": "manicure", "name": "Manicure hybrydowy", "durationMin": 75, "onSite": false, "price": { "type": "fixed", "min": 120 } }
+  ],
+  "faq": [
+    { "question": "Do kiedy można odwołać wizytę?", "answer": "Bezpłatnie do 24 godzin przed wizytą." },
+    { "question": "Jak można zapłacić?", "answer": "Kartą, BLIK-iem albo gotówką." },
+    { "question": "Czy jest parking?", "answer": "Tak, przed salonem są miejsca dla klientów." }
+  ],
+  "questionsToAsk": ["Długość włosów (krótkie, średnie, długie)", "Przy koloryzacji: czy włosy były niedawno farbowane", "Czy jest ulubiona osoba z zespołu"],
+  "urgentKeywords": [],
+  "clinicalKeywords": ["alergi", "uczul", "wysypk", "podrażnien", "swędzi", "piecze skóra"],
+  "clientFields": [
+    { "id": "stylist", "label": "Ulubiona osoba z zespołu", "kind": "text" },
+    { "id": "formula", "label": "Formuła koloru", "kind": "text" },
+    { "id": "allergies", "label": "Alergie (dane o zdrowiu, tylko za zgodą)", "kind": "text", "sensitive": true },
+    { "id": "photos", "label": "Zdjęcia", "kind": "photos" }
+  ]
+}

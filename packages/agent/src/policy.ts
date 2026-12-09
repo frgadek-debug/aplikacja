@@ -41,7 +41,9 @@ export type HoldReason =
   | 'escalation_requested'
   | 'empty_reply'
   /** The model failed (refusal, outage, invalid answers twice): the owner replies by hand. */
-  | 'ai_unavailable';
+  | 'ai_unavailable'
+  /** A health topic at a vet or physiotherapist: always a person (doc 11.2). */
+  | 'clinical_topic';
 
 export type SkipReason = 'private_contact' | 'blocked_contact' | 'skipped_group' | 'spam' | 'duplicate';
 
@@ -75,6 +77,8 @@ export interface DecisionInput {
   /** False when a Meta channel's 24-hour window is closed (doc 8). */
   windowOpen: boolean;
   hasEmergencyText: boolean;
+  /** The message touches a health topic listed by the industry template. */
+  clinical?: boolean;
   /** Random number source for "human pace"; injected for tests. */
   random?: () => number;
 }
@@ -156,6 +160,7 @@ export function decide(input: DecisionInput): Decision {
   if (input.automatedSender) hold('automated_sender');
   if (!input.windowOpen) hold('channel_window_closed');
   if (input.actions.some((a) => a.type === 'escalate')) hold('escalation_requested');
+  if (input.clinical) hold('clinical_topic');
 
   const bookingActions = input.actions.filter((a) => BOOKING_ACTIONS.has(a.type));
   // Complaints, unclear cases and requests for a person already have their own reason.

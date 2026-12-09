@@ -2,8 +2,8 @@ import { addDays, dayOfMonth, startOfWeek } from '@terminai/core';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { jobs } from '../../data/demo';
 import { capitalize, longDay, monthName, weekdayShort } from '../../i18n/format';
+import { useTradesWording } from '../../state/hooks';
 import { useApp } from '../../state/store';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts } from '../../theme/tokens';
@@ -22,6 +22,7 @@ export function CalendarScreen() {
   const { t: tr } = useTranslation();
   const clock = useApp((s) => s.clock);
   const events = useApp((s) => s.events);
+  const jobs = useApp((s) => s.jobs);
   const thisWeek = startOfWeek(clock.date);
   const [week, setWeek] = useState(thisWeek);
   const [day, setDay] = useState(clock.date);
@@ -140,6 +141,7 @@ export function CalendarScreen() {
 function Legend() {
   const t = useTheme();
   const { t: tr } = useTranslation();
+  const trades = useTradesWording();
   return (
     <View style={styles.legend}>
       <View style={styles.legendItem}>
@@ -155,7 +157,7 @@ function Legend() {
           ))}
         </View>
         <Text variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
-          {tr('calendar.legend.visit')}
+          {tr(trades ? 'calendar.legend.visit' : 'calendar.legend.visitGeneric')}
         </Text>
       </View>
       <View style={styles.legendItem}>

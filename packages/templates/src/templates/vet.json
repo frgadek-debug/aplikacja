@@ -1,0 +1,29 @@
+{
+  "id": "vet",
+  "industry": "vet",
+  "aiSignature": "Asystent AI lecznicy {{business}}",
+  "hours": { "mon": ["09:00-19:00"], "tue": ["09:00-19:00"], "wed": ["09:00-19:00"], "thu": ["09:00-19:00"], "fri": ["09:00-19:00"], "sat": ["09:00-14:00"] },
+  "booking": { "minLeadHours": 1, "maxDaysAhead": 45, "stepMin": 15, "windowsByTag": {}, "maxPerDayByTag": { "home_visit": 2 } },
+  "services": [
+    { "id": "consult", "name": "Wizyta lekarska", "durationMin": 20, "onSite": false, "price": { "type": "from", "min": 100 } },
+    { "id": "vaccination", "name": "Szczepienie", "durationMin": 15, "onSite": false, "price": { "type": "from", "min": 80 } },
+    { "id": "control", "name": "Wizyta kontrolna", "durationMin": 15, "onSite": false, "price": { "type": "fixed", "min": 60 } },
+    { "id": "home_visit", "name": "Wizyta domowa", "durationMin": 45, "onSite": true, "price": { "type": "from", "min": 200 }, "tag": "home_visit", "requiresApproval": true },
+    { "id": "surgery", "name": "Zabieg (kastracja, sterylizacja)", "durationMin": 120, "onSite": false, "price": { "type": "quote" }, "requiresApproval": true, "aiNotes": "Termin zabiegu ustala lekarz po wizycie kwalifikacyjnej." }
+  ],
+  "faq": [
+    { "question": "Jak można zapłacić?", "answer": "Kartą, BLIK-iem albo gotówką." },
+    { "question": "Czy przyjmujecie zwierzęta egzotyczne?", "answer": "Tak, króliki, gryzonie i ptaki. Gady po wcześniejszym telefonie." },
+    { "question": "Co zabrać na pierwszą wizytę?", "answer": "Książeczkę zdrowia, jeśli zwierzę ją ma." }
+  ],
+  "questionsToAsk": ["Gatunek i rasa", "Imię i wiek zwierzęcia", "Czy to pierwsza wizyta w lecznicy"],
+  "urgentKeywords": ["nie oddycha", "duszno", "dusi się", "drgawki", "potrącon", "krwawi", "krwotok", "zatruł", "zatruci", "zatruta", "trutk", "nieprzytomn", "poród", "zaczęła rodzić", "rodzi się", "wzdęty brzuch", "nie może oddać moczu"],
+  "clinicalKeywords": ["wymiot", "biegunk", "kaszl", "kicha", "kuleje", "nie je", "osowiał", "gorączk", "leki", "lekarstw", "tabletk", "dawk", "objaw", "chory", "choruje", "boli", "ból", "rana", "swędzi", "drapie się", "guz"],
+  "clientFields": [
+    { "id": "pet_name", "label": "Imię zwierzęcia", "kind": "text" },
+    { "id": "species", "label": "Gatunek i rasa", "kind": "text" },
+    { "id": "age", "label": "Wiek", "kind": "text" },
+    { "id": "weight", "label": "Waga (kg)", "kind": "number" },
+    { "id": "vaccinations", "label": "Szczepienia", "kind": "text" }
+  ]
+}

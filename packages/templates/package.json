@@ -1,0 +1,21 @@
+{
+  "name": "@terminai/templates",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Industry templates (doc section 6): services, hours, booking rules, knowledge base and AI behaviour as JSON.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@terminai/agent": "workspace:*",
+    "@terminai/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

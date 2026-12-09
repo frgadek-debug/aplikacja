@@ -1,9 +1,11 @@
 import type { TFunction } from 'i18next';
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { business, inspectionTrackRecord } from '../../data/demo';
+import { inspectionTrackRecord } from '../../data/demo';
+import { priceLabel } from '../../i18n/format';
 import { useApp } from '../../state/store';
-import { CHANNELS, RULES, type Autonomy, type ChannelMode, type StyleSettings } from '../../state/types';
+import { CHANNELS, RULES, type Autonomy, type BusinessInfo, type ChannelMode, type RuleId, type StyleSettings } from '../../state/types';
 import { useUi } from '../../state/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts, radius } from '../../theme/tokens';
@@ -25,14 +27,17 @@ interface Level {
 
 export function AssistantScreen() {
   const { t: tr } = useTranslation();
+  const router = useRouter();
   const settings = useApp((s) => s.settings);
+  const demo = useApp((s) => s.business.demo);
   const resetDemo = useApp((s) => s.resetDemo);
+  const restart = useApp((s) => s.restart);
   const toast = useUi((s) => s.showToast);
 
   return (
     <Screen>
       <Header title={tr('assistant.title')} sub={tr('assistant.subtitle')} />
-      {!settings.trustAsked && <TrustAsk />}
+      {demo && !settings.trustAsked && <TrustAsk />}
       <AutonomyTrack />
       <Inset style={{ gap: 14 }}>
         <SectionHeader title={tr('assistant.channelsTitle')} />
@@ -46,13 +51,24 @@ export function AssistantScreen() {
         <SectionHeader title={tr('assistant.styleTitle')} />
         <StyleEditor />
       </Inset>
-      <Inset>
+      <Inset style={{ gap: 10 }}>
+        {demo && (
+          <Button
+            kind="ghost"
+            label={tr('assistant.reset')}
+            onPress={() => {
+              resetDemo();
+              toast(tr('toast.reset'));
+            }}
+          />
+        )}
         <Button
           kind="ghost"
-          label={tr('assistant.reset')}
+          label={tr('assistant.restart')}
+          accessibilityHint={tr('assistant.restartHint')}
           onPress={() => {
-            resetDemo();
-            toast(tr('toast.reset'));
+            restart();
+            router.replace('/start');
           }}
         />
       </Inset>
@@ -213,14 +229,17 @@ function RuleList() {
   const { t: tr } = useTranslation();
   const rules = useApp((s) => s.settings.rules);
   const toggle = useApp((s) => s.toggleRule);
+  // Inspection windows only exist for trades; elsewhere the price rule has no inspection to offer.
+  const inspections = useApp((s) => !!s.business.booking.windowsByTag.inspection);
+  const body = (id: RuleId) => (id === 'price_ranges' && !inspections ? tr('assistant.rules.price_ranges.bodyGeneric') : tr(`assistant.rules.${id}.body`));
   return (
     <GroutList>
-      {RULES.map((r) => (
+      {RULES.filter((r) => r.id !== 'inspection_windows' || inspections).map((r) => (
         <View key={r.id} style={styles.li}>
           <View style={{ flex: 1 }}>
             <Text variant="strong">{tr(`assistant.rules.${r.id}.title`)}</Text>
             <Text variant="small" tone="muted">
-              {tr(`assistant.rules.${r.id}.body`)}
+              {body(r.id)}
             </Text>
           </View>
           <Switch label={tr(`assistant.rules.${r.id}.title`)} value={rules[r.id]} disabled={r.locked} onChange={() => toggle(r.id)} />
@@ -236,6 +255,7 @@ function StyleEditor() {
   const autonomy = useApp((s) => s.settings.autonomy);
   const setStyle = useApp((s) => s.setStyle);
   const disclosure = useApp((s) => s.settings.draftDisclosure);
+  const business = useApp((s) => s.business);
   const setDisclosure = useApp((s) => s.setDraftDisclosure);
   const aiSends = autonomy >= 2;
   const aiSigned = aiSends || disclosure;
@@ -265,9 +285,9 @@ function StyleEditor() {
       ])}
       <View style={styles.fld}>
         <Text variant="label" tone="muted">
-          {tr('assistant.previewLabel')}
+          {tr(business.demo ? 'assistant.previewLabel' : 'assistant.previewLabelGeneric')}
         </Text>
-        <Bubble kind={aiSends ? 'ai' : 'owner'} text={stylePreview(style, aiSigned, tr)} />
+        <Bubble kind={aiSends ? 'ai' : 'owner'} text={stylePreview(style, aiSigned, business, tr)} />
         <Text variant="small" tone="muted">
           {tr(aiSends ? 'assistant.aiSignsHint' : 'assistant.ownerSignsHint')}
           {style.form === 'mirror' ? tr('assistant.mirrorHint') : ''}
@@ -277,7 +297,7 @@ function StyleEditor() {
         <View style={{ flex: 1 }}>
           <Text variant="strong">{tr('assistant.disclosureTitle')}</Text>
           <Text variant="small" tone="muted">
-            {aiSends ? tr('assistant.disclosureLocked') : disclosure ? tr('assistant.disclosureOn', { signature: business.aiSignature }) : tr('assistant.disclosureOff')}
+            {aiSends ? tr('assistant.disclosureLocked') : disclosure ? tr('assistant.disclosureOn', { signature: business.profile.aiSignature }) : tr('assistant.disclosureOff')}
           </Text>
         </View>
         <Switch label={tr('assistant.disclosureTitle')} value={aiSigned} disabled={aiSends} onChange={setDisclosure} />
@@ -286,14 +306,28 @@ function StyleEditor() {
   );
 }
 
-/** Preview of a typical answer in the chosen style. The real text comes from the AI using the style guide. */
-function stylePreview(style: StyleSettings, aiSigned: boolean, tr: TFunction): string {
+/**
+ * Preview of a typical answer in the chosen style. The real text comes from the AI using the style
+ * guide. The demo tiler gets his own wording; other businesses get one built from their price list.
+ */
+function stylePreview(style: StyleSettings, aiSigned: boolean, business: BusinessInfo, tr: TFunction): string {
   const informal = style.form === 'informal';
-  let text = tr(informal ? 'assistant.preview.informalOpen' : 'assistant.preview.formalOpen') + tr('assistant.preview.core');
-  if (style.length !== 'short') text += tr(informal ? 'assistant.preview.informalMore' : 'assistant.preview.formalMore');
-  if (style.length === 'detailed') text += tr('assistant.preview.detail');
+  const signature = aiSigned ? business.profile.aiSignature : business.profile.ownerSignature;
+  let text: string;
+  if (business.demo) {
+    text = tr(informal ? 'assistant.preview.informalOpen' : 'assistant.preview.formalOpen') + tr('assistant.preview.core');
+    if (style.length !== 'short') text += tr(informal ? 'assistant.preview.informalMore' : 'assistant.preview.formalMore');
+    if (style.length === 'detailed') text += tr('assistant.preview.detail');
+  } else {
+    const services = business.profile.services;
+    const priced = services.find((s) => s.price.type !== 'free' && s.price.type !== 'quote') ?? services[0];
+    text = tr(informal ? 'assistant.previewGeneric.informalOpen' : 'assistant.previewGeneric.formalOpen');
+    if (priced) text += tr('assistant.previewGeneric.core', { service: priced.name, price: priceLabel(priced.price) });
+    if (style.length !== 'short') text += tr('assistant.previewGeneric.more');
+    if (style.length === 'detailed') text += tr('assistant.previewGeneric.detail');
+  }
   if (style.emoji === 'sparingly') text += tr('assistant.preview.emoji');
-  return `${text}\n\n${aiSigned ? business.aiSignature : business.ownerSignature}`;
+  return `${text}\n\n${signature}`;
 }
 
 const styles = StyleSheet.create({

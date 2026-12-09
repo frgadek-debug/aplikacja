@@ -2,12 +2,13 @@ import { formatTime } from '@terminai/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n';
 import { slotExplanation, slotNote } from '../../features/cases/slotText';
-import { slotsForCase } from '../scheduling';
+import { emptyDraft, toSetup, withIndustry } from '../../features/setup/draft';
+import { slotsForCase, wallClock } from '../scheduling';
 import { draftText, useApp } from '../store';
 
 const state = () => useApp.getState();
 const caseById = (id: string) => state().cases.find((c) => c.id === id)!;
-const slots = (id: string) => slotsForCase(caseById(id), state().events, state().settings, state().clock);
+const slots = (id: string) => slotsForCase(caseById(id), state().events, state().settings, state().clock, state().business);
 const fmt = (s: { date: string; start: number; end: number }) => `${s.date} ${formatTime(s.start)}-${formatTime(s.end)}`;
 
 beforeEach(() => state().resetDemo());
@@ -95,5 +96,41 @@ describe('settings', () => {
   it('never lets the complaints rule be switched off', () => {
     state().toggleRule('complaints_to_owner');
     expect(state().settings.rules.complaints_to_owner).toBe(true);
+  });
+});
+
+describe('first launch', () => {
+  it('starts a business from setup with nothing in it yet', () => {
+    const setup = toSetup(withIndustry({ ...emptyDraft(), businessName: 'Studio Ola', ownerName: 'Ola' }, 'beauty'));
+    state().startOwnBusiness(setup, 0);
+    const s = state();
+    expect(s.phase).toBe('app');
+    expect(s.business.demo).toBe(false);
+    expect(s.business.profile.name).toBe('Studio Ola');
+    expect([s.events, s.jobs, s.conversations, s.cases].every((l) => l.length === 0)).toBe(true);
+    expect(s.settings.autonomy).toBe(0);
+    expect(s.settings.rules.inspection_windows).toBe(false);
+    expect(s.clock.date).not.toBe('2026-12-08'); // runs on the wall clock, not the demo's
+  });
+
+  it('turns on inspection windows for trades', () => {
+    state().startOwnBusiness(toSetup(withIndustry({ ...emptyDraft(), businessName: 'Nowak', ownerName: 'Jan' }, 'trades')), 1);
+    expect(state().settings.rules.inspection_windows).toBe(true);
+  });
+
+  it('goes back to the welcome screen with the demo loaded', () => {
+    state().restart();
+    expect(state().phase).toBe('welcome');
+    expect(state().business.demo).toBe(true);
+    state().startDemo();
+    expect(state().phase).toBe('app');
+    expect(state().clock.date).toBe('2026-12-08');
+  });
+});
+
+describe('wall clock', () => {
+  it('reads the time in Poland, in winter and in summer', () => {
+    expect(wallClock(new Date('2026-12-09T20:30:00Z'))).toMatchObject({ date: '2026-12-09', minutes: 21 * 60 + 30 });
+    expect(wallClock(new Date('2026-07-01T22:30:00Z'))).toMatchObject({ date: '2026-07-02', minutes: 30 });
   });
 });

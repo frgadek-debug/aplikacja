@@ -1,0 +1,59 @@
+import { useState } from 'react';
+import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { useTheme } from '../theme/ThemeProvider';
+import { fonts, radius } from '../theme/tokens';
+import { Text } from './Text';
+
+/** A labelled single-line text field, tall enough for a gloved thumb. */
+export function Field({ label, hint, ...input }: { label: string; hint?: string } & Omit<TextInputProps, 'style'>) {
+  const t = useTheme();
+  const [focused, setFocused] = useState(false);
+  return (
+    <View style={styles.wrap}>
+      <Text variant="label" tone="muted">
+        {label}
+      </Text>
+      <TextInput
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        placeholderTextColor={t.muted}
+        {...input}
+        onFocus={(e) => {
+          setFocused(true);
+          input.onFocus?.(e);
+        }}
+        onBlur={(e) => {
+          setFocused(false);
+          input.onBlur?.(e);
+        }}
+        style={[
+          styles.input,
+          {
+            backgroundColor: t.tile,
+            color: t.ink,
+            borderColor: focused ? t.cobalt : t.grout,
+          },
+        ]}
+      />
+      {hint ? (
+        <Text variant="small" tone="muted">
+          {hint}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: 8 },
+  // On the web the cobalt border is the focus ring, so the browser's own outline is dropped.
+  input: {
+    minHeight: 54,
+    borderRadius: radius.md,
+    borderWidth: 1.5,
+    paddingHorizontal: 16,
+    fontFamily: fonts.regular,
+    fontSize: 17,
+    ...(Platform.OS === 'web' ? { outlineWidth: 0 } : null),
+  },
+});

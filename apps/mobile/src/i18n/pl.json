@@ -63,12 +63,24 @@
       "reschedule": "Nowy termin",
       "warranty_visit": "Przyjazd"
     },
-    "demo": "Tryb demo. Dane są przykładowe."
+    "demo": "Tryb demo. Dane są przykładowe.",
+    "newTitle": "Zaczynamy",
+    "newSub": "Gdy przyjdą pierwsze wiadomości, tu zobaczysz sprawy do decyzji i to, co zrobiło AI.",
+    "firstSteps": "Pierwsze kroki",
+    "soon": "Wkrótce",
+    "steps": {
+      "channels": { "title": "Podłącz kanały wiadomości", "body": "SMS, WhatsApp, Messenger, Instagram, e-mail i formularz ze strony." },
+      "calendar": { "title": "Wpisz najbliższe wizyty i zlecenia", "body": "Żeby AI nie proponowało zajętych terminów." },
+      "assistant": { "title": "Sprawdź, jak ma pisać asystent", "body": "Forma, długość, podpis i reguły." }
+    },
+    "stepsA11y": "Krok {{n}}: {{title}}"
   },
   "timeline": {
     "now": "Teraz {{time}}",
     "freeDay": "Wolny dzień. AI może tu umawiać oględziny i nowe zlecenia.",
     "freeRest": "Wolne do końca dnia. AI może tu proponować oględziny.",
+    "freeDayGeneric": "Wolny dzień. AI może tu umawiać nowe wizyty.",
+    "freeRestGeneric": "Wolne do końca dnia. AI może tu proponować wizyty.",
     "drive": "Dojazd ok. {{minutes}} min",
     "holdNote": "Wstępnie, czeka na odpowiedź klienta",
     "movedNote": "Przełożone, czeka na potwierdzenie"
@@ -92,7 +104,8 @@
     "youReplied": "Odpisałeś",
     "prefixAi": "AI: ",
     "prefixYou": "Ty: ",
-    "empty": "Nic tu nie ma. Wszystkie sprawy z tego filtra są załatwione."
+    "empty": "Nic tu nie ma. Wszystkie sprawy z tego filtra są załatwione.",
+    "emptyNew": "Skrzynka jest pusta. Wiadomości pojawią się tutaj, gdy podłączysz kanały."
   },
   "conversation": {
     "sentByAi": "Wysłało AI, {{time}}",
@@ -144,7 +157,8 @@
       "price_above_threshold": "usługa jest droższa niż twój próg.",
       "escalation_requested": "AI prosi, żebyś zajął się tym sam.",
       "empty_reply": "AI nie przygotowało odpowiedzi.",
-      "ai_unavailable": "AI nie mogło przygotować odpowiedzi. Odpisz sam."
+      "ai_unavailable": "AI nie mogło przygotować odpowiedzi. Odpisz sam.",
+      "clinical_topic": "wiadomość dotyczy zdrowia. Na takie AI nigdy nie odpowiada samo."
     },
     "checkTitle": "Zanim wyślesz",
     "checks": {
@@ -214,6 +228,7 @@
     "legend": {
       "job": "Zlecenie",
       "visit": "Oględziny",
+      "visitGeneric": "Wizyta",
       "hold": "Wstępnie, czeka na klienta"
     }
   },
@@ -242,7 +257,7 @@
     "rulesTitle": "Reguły",
     "rules": {
       "quiet_hours": { "title": "Nie wysyłaj nic samo w niedzielę i po 21:00", "body": "Wtedy AI tylko przygotowuje szkic." },
-      "price_ranges": { "title": "Przy pytaniu o cenę podawaj tylko widełki z cennika", "body": "I zawsze proponuj bezpłatne oględziny." },
+      "price_ranges": { "title": "Przy pytaniu o cenę podawaj tylko widełki z cennika", "body": "I zawsze proponuj bezpłatne oględziny.", "bodyGeneric": "Dokładną cenę zawsze potwierdzasz ty." },
       "inspection_windows": { "title": "Oględziny umawiaj w dni robocze po 15:00 albo w sobotę rano", "body": "Żeby nie przerywać pracy na budowie." },
       "skip_private": { "title": "Pomijaj kontakty z grupy Rodzina i Znajomi", "body": "AI nigdy im nie odpowiada." },
       "holding_reply": { "title": "Jeśli nie zatwierdzę w 30 minut, napisz klientowi, że odpiszę do 18:00", "body": "Krótka, bezpieczna wiadomość." },
@@ -272,12 +287,89 @@
       "detail": " Cena zależy od formatu płytek i stanu ścian. W cenie jest fugowanie i silikonowanie.",
       "emoji": " 🙂"
     },
-    "reset": "Zacznij dane demo od nowa"
+    "previewLabelGeneric": "Tak AI odpowie na pytanie o cenę",
+    "previewGeneric": {
+      "formalOpen": "Dzień dobry! ",
+      "informalOpen": "Cześć! ",
+      "core": "{{service}}: {{price}}.",
+      "more": " Mogę od razu podać wolne terminy.",
+      "detail": " Cena zależy od zakresu, dokładną potwierdzę przed wizytą."
+    },
+    "reset": "Zacznij dane demo od nowa",
+    "restart": "Zacznij od nowa",
+    "restartHint": "Wrócisz do ekranu powitalnego. Możesz tam wybrać przykład albo ustawić firmę jeszcze raz."
+  },
+  "setup": {
+    "heroTitle": "Odpisze klientom, kiedy masz zajęte ręce.",
+    "heroSub": "SMS, WhatsApp, Messenger i e-mail w jednym miejscu. AI pisze odpowiedź i proponuje wolny termin z twojego kalendarza, a ty zatwierdzasz jednym dotknięciem.",
+    "heroLegend": "Każda płytka to wiadomość od klienta: niebieskie załatwiło AI, białe ty, a pomarańczowa jeszcze czeka.",
+    "heroA11y": "Ściana z płytek: ponad połowa niebieska, reszta biała, jedna pomarańczowa.",
+    "start": "Ustaw swoją firmę",
+    "startHint": "Zajmie to około 3 minut.",
+    "demo": "Zobacz na przykładzie",
+    "demoHint": "Firma glazurnicza i wiadomości z jednej nocy.",
+    "back": "Wstecz",
+    "next": "Dalej",
+    "finish": "Zaczynamy",
+    "progressA11y": "Krok {{step}} z {{total}}",
+    "industryTitle": "Czym się zajmujesz?",
+    "industrySub": "Na tej podstawie ustawimy usługi, pytania do klientów i zachowanie AI. Wszystko zmienisz później.",
+    "industries": {
+      "trades": { "name": "Fachowiec", "example": "Płytki, łazienki, remonty" },
+      "beauty": { "name": "Salon beauty", "example": "Fryzjer, kosmetyczka, paznokcie" },
+      "vet": { "name": "Weterynarz", "example": "Gabinet, szczepienia, wizyty domowe" },
+      "general": { "name": "Inna usługa", "example": "Konsultacje, wizyty, zajęcia" }
+    },
+    "businessTitle": "Jak się przedstawiasz?",
+    "businessSub": "Te dane trafią do podpisu pod odpowiedziami.",
+    "businessName": "Nazwa firmy",
+    "businessNamePlaceholder": "Np. Nowak Remonty",
+    "ownerName": "Twoje imię",
+    "ownerNamePlaceholder": "Np. Marek",
+    "phone": "Telefon do firmy (nieobowiązkowo)",
+    "phoneHint": "AI poda go klientowi, który poprosi o kontakt.",
+    "previewLabel": "Tak klient zobaczy odpowiedź",
+    "previewText": "Dzień dobry, mam wolny termin w czwartek o 15:00. Pasuje?",
+    "previewNote": "AI zawsze się podpisuje jako asystent. Tego wymaga prawo (AI Act).",
+    "nameMissing": "Wpisz nazwę firmy i swoje imię.",
+    "hoursTitle": "Kiedy pracujesz?",
+    "hoursSub": "AI proponuje klientom terminy tylko w tych godzinach.",
+    "daysLabel": "Dni pracy",
+    "dayOn": "{{day}}, pracujesz",
+    "dayOff": "{{day}}, wolne",
+    "weekdays": "Od poniedziałku do piątku",
+    "weekend": "Sobota i niedziela",
+    "from": "Od",
+    "to": "Do",
+    "earlier": "Wcześniej: {{label}}",
+    "later": "Później: {{label}}",
+    "noDays": "Wybierz przynajmniej jeden dzień pracy.",
+    "servicesTitle": "Co robisz dla klientów?",
+    "servicesSub": "AI poda klientowi tylko ceny z tej listy. Czasy i ceny zmienisz później.",
+    "noServices": "Zostaw przynajmniej jedną usługę.",
+    "aiTitle": "Jak AI ma zacząć?",
+    "aiSub": "Na start AI niczego nie wysyła samo. Gdy zobaczysz, że dobrze odpisuje, pozwolisz mu na więcej w zakładce Asystent.",
+    "recommended": "Polecane",
+    "done": "Gotowe. Firma {{name}} jest ustawiona."
+  },
+  "price": {
+    "free": "bezpłatnie",
+    "quote": "wycena indywidualna",
+    "fixed": "{{amount}} zł",
+    "from": "od {{amount}} zł",
+    "range": "{{min}}–{{max}} zł",
+    "perUnit": "{{price}}/{{unit}}"
+  },
+  "duration": {
+    "minutes": "{{m}} min",
+    "hours": "{{h}} h",
+    "hoursMinutes": "{{h}} h {{m}} min"
   },
   "fab": {
     "open": "Dodaj",
     "addVisit": "Dodaj wizytę",
     "addVisitSub": "Oględziny albo zlecenie",
+    "addVisitSubGeneric": "Nowa wizyta w kalendarzu",
     "block": "Zablokuj czas",
     "blockSub": "AI nie umówi nic w tym czasie",
     "sick": "Jestem chory",

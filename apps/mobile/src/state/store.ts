@@ -2,28 +2,35 @@ import { create } from 'zustand';
 import type { Slot } from '@terminai/core';
 import * as demo from '../data/demo';
 import { slotPhrase } from '../i18n/format';
+import type { BusinessSetup } from '@terminai/templates';
 import type {
   Autonomy,
+  BusinessInfo,
   CalendarEvent,
   ChannelMode,
   ChannelType,
   Conversation,
+  Job,
   PendingCase,
   RuleId,
   Settings,
   StyleSettings,
 } from './types';
-import type { Clock } from './scheduling';
+import { wallClock, type Clock } from './scheduling';
 
 /** Everything that an undo restores. */
 interface Data {
+  business: BusinessInfo;
   events: CalendarEvent[];
+  jobs: Job[];
   conversations: Conversation[];
   cases: PendingCase[];
   settings: Settings;
 }
 
 interface AppState extends Data {
+  /** First launch shows the welcome and setup screens (no backend yet, so every launch is first). */
+  phase: 'welcome' | 'app';
   clock: Clock;
   /** Snapshot taken before the last undoable action. */
   undoSnapshot: Data | null;
@@ -43,29 +50,62 @@ interface AppState extends Data {
   setDraftDisclosure(on: boolean): void;
   answerTrust(enable: boolean): void;
   resetDemo(): void;
+  /** Back to the welcome screen, to pick the demo or set up a business again. */
+  restart(): void;
+  /** Start with the demo tiler and his overnight messages. */
+  startDemo(): void;
+  /** Start an empty business from the setup screens. */
+  startOwnBusiness(setup: BusinessSetup, autonomy: Autonomy): void;
 }
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
 function seed(): Data {
-  return clone({ events: demo.events, conversations: demo.conversations, cases: demo.cases, settings: demo.settings });
+  return clone({
+    business: demo.demoBusiness(),
+    events: demo.events,
+    jobs: demo.jobs,
+    conversations: demo.conversations,
+    cases: demo.cases,
+    settings: demo.settings,
+  });
+}
+
+/** The app's switches for a new business: drafts, all channels follow the global level. */
+export function settingsForNewBusiness(setup: BusinessSetup, autonomy: Autonomy): Settings {
+  return {
+    autonomy,
+    channelModes: { sms: 'inherit', whatsapp: 'inherit', messenger: 'inherit', instagram: 'inherit', email: 'inherit', web_form: 'inherit' },
+    rules: {
+      quiet_hours: true,
+      price_ranges: true,
+      inspection_windows: !!setup.booking.windowsByTag.inspection,
+      skip_private: true,
+      holding_reply: false,
+      complaints_to_owner: true,
+    },
+    style: { form: 'formal', length: 'normal', emoji: 'never' },
+    draftDisclosure: true,
+    // No history yet, so there is nothing to base the trust question on.
+    trustAsked: true,
+  };
 }
 
 /**
  * The reply text for a case with the chosen slot filled in (unless the owner rewrote it). Approved
  * drafts carry the light AI marking unless the owner switched it off (doc 11.2).
  */
-export function draftText(c: PendingCase, slot: Slot | undefined, draftDisclosure = true): string {
+export function draftText(c: PendingCase, slot: Slot | undefined, draftDisclosure = true, business: BusinessInfo = demo.demoBusiness()): string {
   if (c.editedText !== null) return c.editedText;
   const when = slot ? slotPhrase(slot.date, slot.start) : '…';
-  const signature = draftDisclosure ? demo.business.aiSignature : demo.business.ownerSignature;
+  const signature = draftDisclosure ? business.profile.aiSignature : business.profile.ownerSignature;
   return c.draftTemplate.replace('{{slot}}', when).replace('{{signature}}', signature);
 }
 
 export const useApp = create<AppState>()((set, get) => {
   const snapshot = (): Data => {
-    const { events, conversations, cases, settings } = get();
-    return clone({ events, conversations, cases, settings });
+    const { business, events, jobs, conversations, cases, settings } = get();
+    return clone({ business, events, jobs, conversations, cases, settings });
   };
 
   const updateCase = (id: string, patch: Partial<PendingCase>) =>
@@ -73,6 +113,7 @@ export const useApp = create<AppState>()((set, get) => {
 
   return {
     ...seed(),
+    phase: 'welcome',
     clock: demo.DEMO_NOW,
     undoSnapshot: null,
 
@@ -84,7 +125,7 @@ export const useApp = create<AppState>()((set, get) => {
       const c = s.cases.find((x) => x.id === caseId);
       if (!c) return;
       const undoSnapshot = snapshot();
-      const text = draftText(c, slot, s.settings.draftDisclosure);
+      const text = draftText(c, slot, s.settings.draftDisclosure, s.business);
       const p = c.proposal;
       const hold: Partial<CalendarEvent> = { date: slot.date, start: slot.start, end: slot.end, kind: 'hold' };
       const events = p.moveEventId
@@ -150,6 +191,20 @@ export const useApp = create<AppState>()((set, get) => {
       set((s) => ({
         settings: { ...s.settings, trustAsked: true, autonomy: enable ? (Math.max(s.settings.autonomy, 2) as Autonomy) : s.settings.autonomy },
       })),
-    resetDemo: () => set({ ...seed(), undoSnapshot: null }),
+    resetDemo: () => set({ ...seed(), clock: demo.DEMO_NOW, undoSnapshot: null }),
+    restart: () => set({ ...seed(), clock: demo.DEMO_NOW, undoSnapshot: null, phase: 'welcome' }),
+    startDemo: () => set({ ...seed(), clock: demo.DEMO_NOW, undoSnapshot: null, phase: 'app' }),
+    startOwnBusiness: (setup, autonomy) =>
+      set({
+        business: { ...clone(setup), demo: false },
+        events: [],
+        jobs: [],
+        conversations: [],
+        cases: [],
+        settings: settingsForNewBusiness(setup, autonomy),
+        clock: wallClock(),
+        undoSnapshot: null,
+        phase: 'app',
+      }),
   };
 });
