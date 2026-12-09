@@ -1,0 +1,13 @@
+{
+  "name": "@terminai/supabase",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Database schema (migrations) and schema tests run against an in-memory Postgres (PGlite).",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "vitest": "^5.1.2"
+  }
+}

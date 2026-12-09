@@ -13,3 +13,5 @@ coverage/
 supabase/.temp/
 expo-env.d.ts
 .vite/
+dist-preview/
+preview.html

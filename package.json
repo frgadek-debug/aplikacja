@@ -1,0 +1,15 @@
+{
+  "name": "terminai",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter @terminai/mobile start",
+    "web": "pnpm --filter @terminai/mobile web",
+    "test": "pnpm -r --if-present test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

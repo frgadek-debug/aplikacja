@@ -1,0 +1,97 @@
+import { formatTime } from '@terminai/core';
+import { beforeEach, describe, expect, it } from 'vitest';
+import '../../i18n';
+import { slotExplanation, slotNote } from '../../features/cases/slotText';
+import { slotsForCase } from '../scheduling';
+import { draftText, useApp } from '../store';
+
+const state = () => useApp.getState();
+const caseById = (id: string) => state().cases.find((c) => c.id === id)!;
+const slots = (id: string) => slotsForCase(caseById(id), state().events, state().settings, state().clock);
+const fmt = (s: { date: string; start: number; end: number }) => `${s.date} ${formatTime(s.start)}-${formatTime(s.end)}`;
+
+beforeEach(() => state().resetDemo());
+
+describe('slots offered for the demo cases', () => {
+  it('proposes inspections only after 15:00 on weekdays or on Saturday morning', () => {
+    const list = slots('jw');
+    expect(list.length).toBeGreaterThan(1);
+    for (const s of list) {
+      const saturday = new Date(`${s.date}T12:00:00Z`).getUTCDay() === 6;
+      if (saturday) expect(s.end).toBeLessThanOrEqual(12 * 60);
+      else expect(s.start).toBeGreaterThanOrEqual(15 * 60);
+    }
+  });
+
+  it('accounts for the drive from the previous job', () => {
+    const today = slots('jw')[0]!;
+    // Inspection at Polna ends 15:45; Polna -> Ochota is a short drive, so the slot starts at 16:00.
+    expect(fmt(today)).toBe('2026-12-08 16:00-16:30');
+    expect(today.context).toMatchObject({ kind: 'after', title: 'Oględziny kuchni' });
+    expect(slotNote(today)).toContain('min od: Oględziny kuchni');
+    expect(slotExplanation(today, 15 * 60 + 45)).toContain('15:45');
+  });
+
+  it('moves the terrace grouting to next week, in the morning, as the client asked', () => {
+    const first = slots('tk')[0]!;
+    expect(first.date >= '2026-12-14').toBe(true);
+    expect(first.start).toBeLessThan(12 * 60);
+    expect(first.end - first.start).toBe(240);
+  });
+
+  it('turning off the inspection-window rule allows earlier inspections', () => {
+    state().toggleRule('inspection_windows');
+    expect(slots('jw').some((s) => s.start < 15 * 60)).toBe(true);
+  });
+});
+
+describe('approving a case', () => {
+  it('sends the reply, puts a hold in the calendar and closes the case', () => {
+    const slot = slots('jw')[0]!;
+    const text = draftText(caseById('jw'), slot);
+    expect(text).toContain('wtorek 8 grudnia o 16:00');
+    expect(text).toContain('Marek Wójcik, Wójcik Płytki');
+
+    state().approveCase('jw', slot);
+    expect(state().cases.map((c) => c.id)).toEqual(['tk', 'kz']);
+    const conv = state().conversations.find((c) => c.id === 'jw')!;
+    expect(conv.status).toBe('owner_replied');
+    expect(conv.messages.at(-1)).toMatchObject({ author: 'owner', text });
+    expect(state().events.find((e) => e.id === 'hold-jw')).toMatchObject({ kind: 'hold', date: slot.date, start: slot.start });
+  });
+
+  it('a new hold blocks that time for the next proposals', () => {
+    const slot = slots('jw')[0]!;
+    state().approveCase('jw', slot);
+    const overlapping = slots('kz').filter((s) => s.date === slot.date && s.start < slot.end && slot.start < s.end);
+    expect(overlapping).toEqual([]);
+  });
+
+  it('a reschedule moves the existing job instead of adding one', () => {
+    const before = state().events.length;
+    const slot = slots('tk')[0]!;
+    state().approveCase('tk', slot);
+    expect(state().events).toHaveLength(before);
+    expect(state().events.find((e) => e.id === 'kam')).toMatchObject({ kind: 'hold', holdNote: 'moved', date: slot.date });
+  });
+
+  it('can be undone', () => {
+    const snapshot = JSON.stringify({ e: state().events, c: state().cases, v: state().conversations });
+    state().approveCase('jw', slots('jw')[0]!);
+    expect(state().undo()).toBe(true);
+    expect(JSON.stringify({ e: state().events, c: state().cases, v: state().conversations })).toBe(snapshot);
+    expect(state().undo()).toBe(false);
+  });
+
+  it('keeps the owner’s own wording when they edited the draft', () => {
+    state().setDraftText('jw', 'Mój tekst');
+    expect(draftText(caseById('jw'), slots('jw')[0])).toBe('Mój tekst');
+  });
+});
+
+describe('settings', () => {
+  it('never lets the complaints rule be switched off', () => {
+    state().toggleRule('complaints_to_owner');
+    expect(state().settings.rules.complaints_to_owner).toBe(true);
+  });
+});

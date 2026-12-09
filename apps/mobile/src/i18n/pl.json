@@ -1,0 +1,248 @@
+{
+  "dates": {
+    "weekdays": ["niedziela", "poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota"],
+    "weekdaysAcc": ["niedzielę", "poniedziałek", "wtorek", "środę", "czwartek", "piątek", "sobotę"],
+    "weekdaysShort": ["Nd", "Pn", "Wt", "Śr", "Cz", "Pt", "So"],
+    "monthsGen": ["stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia", "września", "października", "listopada", "grudnia"],
+    "months": ["Styczeń", "Luty", "Marzec", "Kwiecień", "Maj", "Czerwiec", "Lipiec", "Sierpień", "Wrzesień", "Październik", "Listopad", "Grudzień"],
+    "today": "dziś",
+    "tomorrow": "jutro",
+    "yesterday": "wczoraj",
+    "now": "teraz",
+    "dayMonth": "{{day}} {{month}}",
+    "longDay": "{{weekday}} {{day}} {{month}}",
+    "slotPhrase": "{{weekday}} {{day}} {{month}} o {{time}}",
+    "shortDay": "{{weekday}} {{day}}.{{month}}",
+    "range": "{{start}}–{{end}}"
+  },
+  "channels": {
+    "sms": "SMS",
+    "whatsapp": "WhatsApp",
+    "messenger": "Messenger",
+    "instagram": "Instagram",
+    "email": "E-mail",
+    "web_form": "Formularz"
+  },
+  "intents": {
+    "quote_request": "Prośba o wycenę",
+    "reschedule": "Zmiana terminu",
+    "complaint": "Reklamacja",
+    "price_question": "Pytanie o cenę",
+    "confirmation": "Potwierdzenie",
+    "spam": "Spam",
+    "private": "Prywatne"
+  },
+  "confidence": {
+    "sure": "AI jest pewne, o co chodzi",
+    "owner_only": "Reklamacje zawsze decydujesz ty"
+  },
+  "tabs": {
+    "today": "Dziś",
+    "inbox": "Skrzynka",
+    "calendar": "Kalendarz",
+    "assistant": "Asystent"
+  },
+  "today": {
+    "waiting_one": "{{count}} sprawa czeka na ciebie",
+    "waiting_few": "{{count}} sprawy czekają na ciebie",
+    "waiting_many": "{{count}} spraw czeka na ciebie",
+    "allDone": "Wszystko załatwione",
+    "overnight": "W nocy przyszło {{total}} wiadomości. AI odpisało na {{replied}}, a {{skipped}} pominęło jako spam lub prywatne.",
+    "casesLabel": "Sprawy do decyzji",
+    "clear": "Nowe sprawy pojawią się tutaj i w powiadomieniu. Do {{time}} możesz spokojnie pracować.",
+    "clearNoTime": "Nowe sprawy pojawią się tutaj i w powiadomieniu.",
+    "plan": "Plan na dziś",
+    "wholeWeek": "Cały tydzień",
+    "doneByAi": "W nocy zrobiło AI",
+    "openInbox": "Skrzynka",
+    "jobProgress": "Dzień {{day}} z {{total}}.",
+    "openCase": "Sprawdź odpowiedź",
+    "openCaseA11y": "{{name}}: {{intent}}. Otwórz propozycję odpowiedzi",
+    "proposal": {
+      "inspection": "Oględziny",
+      "reschedule": "Nowy termin",
+      "warranty_visit": "Przyjazd"
+    },
+    "demo": "Tryb demo. Dane są przykładowe."
+  },
+  "timeline": {
+    "now": "Teraz {{time}}",
+    "freeDay": "Wolny dzień. AI może tu umawiać oględziny i nowe zlecenia.",
+    "freeRest": "Wolne do końca dnia. AI może tu proponować oględziny.",
+    "drive": "Dojazd ok. {{minutes}} min",
+    "holdNote": "Wstępnie, czeka na odpowiedź klienta",
+    "movedNote": "Przełożone, czeka na potwierdzenie"
+  },
+  "inbox": {
+    "title": "Skrzynka",
+    "subtitle": "SMS, WhatsApp, Messenger, Instagram, e-mail i formularz ze strony.",
+    "filter": "Filtr",
+    "filters": {
+      "all": "Wszystkie",
+      "needs_owner": "Czeka na mnie",
+      "ai_replied": "Odpisało AI",
+      "skipped": "Pominięte"
+    },
+    "groups": {
+      "needs_owner": "Czeka na ciebie",
+      "owner_replied": "Odpisałeś",
+      "ai_replied": "Odpisało AI",
+      "skipped": "Pominięte przez AI"
+    },
+    "youReplied": "Odpisałeś",
+    "prefixAi": "AI: ",
+    "prefixYou": "Ty: ",
+    "empty": "Nic tu nie ma. Wszystkie sprawy z tego filtra są załatwione."
+  },
+  "conversation": {
+    "sentByAi": "Wysłało AI, {{time}}",
+    "you": "Ty, {{time}}",
+    "spam": "AI rozpoznało spam i nie odpowiedziało.",
+    "private": "To kontakt prywatny. AI nie odpowiada na te rozmowy i nie pokazuje ich w podsumowaniach.",
+    "seeProposal": "Zobacz propozycję odpowiedzi",
+    "placeholder": "Napisz przez {{channel}}",
+    "yourReply": "Twoja odpowiedź",
+    "send": "Wyślij"
+  },
+  "case": {
+    "close": "Zamknij",
+    "back": "Wróć",
+    "complaintWarn": "AI nigdy nie odpowiada samo na reklamacje, nawet na autopilocie.",
+    "slotTitle": {
+      "inspection": "Termin",
+      "warranty_visit": "Termin",
+      "reschedule": "Nowy termin"
+    },
+    "slotGroup": "Termin",
+    "moreSlots": "Inne terminy ({{count}})",
+    "fewerSlots": "Mniej",
+    "noSlots": "W najbliższych tygodniach nie ma wolnego terminu, który spełnia twoje reguły. Odpisz sam albo zmień reguły w zakładce Asystent.",
+    "replyTitle": "Odpowiedź od ciebie",
+    "edit": "Edytuj",
+    "saveText": "Zapisz tekst",
+    "draftLabel": "Treść odpowiedzi",
+    "editedHint": "Tekst jest poprawiony przez ciebie. Po zmianie terminu sprawdź, czy się zgadza.",
+    "why": "Dlaczego ten termin?",
+    "send": "Wyślij przez {{channel}}",
+    "reject": "Odrzuć",
+    "replySelf": "Odpiszę sam",
+    "rejectTitle": "Dlaczego odrzucasz?",
+    "rejectSub": "AI weźmie to pod uwagę następnym razem",
+    "rejectReasons": {
+      "time": "Zły termin",
+      "tone": "Zły ton",
+      "not_my_work": "Nie biorę takich zleceń",
+      "too_long": "Za długo",
+      "other": "Inny powód"
+    },
+    "rejectHint": "Sprawa zostanie w skrzynce, możesz odpisać sam.",
+    "ruler": "{{day}}: {{busy}}. Proponowany termin {{range}}.",
+    "rulerNothing": "nic więcej w kalendarzu",
+    "context": {
+      "after": "{{travel}} min od: {{title}}",
+      "afterNoTravel": "zaraz po: {{title}}",
+      "before": "przed: {{title}}",
+      "while": "gdy trwa: {{title}}",
+      "free_day": "cały dzień wolny",
+      "open": "wolne okno"
+    },
+    "explain": {
+      "after": "Tego dnia kończysz „{{title}}” o {{end}}, a dojazd zajmie ok. {{travel}} min.",
+      "afterNoTravel": "Tego dnia kończysz „{{title}}” o {{end}}, więc termin wypełnia lukę.",
+      "before": "Termin mieści się przed „{{title}}” razem z dojazdem.",
+      "while": "Tego dnia trwa „{{title}}”, więc masz czas na krótki wyjazd.",
+      "free_day": "Tego dnia nie masz nic w kalendarzu.",
+      "open": "To pierwsze wolne okno, które spełnia twoje reguły."
+    }
+  },
+  "toast": {
+    "sent": "Wysłano przez {{channel}} do: {{name}}. Termin jest w kalendarzu wstępnie.",
+    "sentPlain": "Wysłano przez {{channel}}.",
+    "rejected": "Odrzucono. AI zapamięta powód: {{reason}}.",
+    "undo": "Cofnij",
+    "undone": "Cofnięto. Wiadomość nie wyszła.",
+    "trustYes": "Włączone. AI samo umówi oględziny stałym klientom, a ty dostaniesz podsumowanie.",
+    "trustNo": "Dobrze, zapytam znowu za kilka tygodni.",
+    "reset": "Dane demo zaczynają się od nowa.",
+    "soon": "{{feature}}: ta funkcja jeszcze nie działa.",
+    "sick": "Wkrótce AI przygotuje wiadomości do dzisiejszych klientów z nowymi terminami. Wyślesz je jednym przyciskiem."
+  },
+  "calendar": {
+    "prevWeek": "Poprzedni tydzień",
+    "nextWeek": "Następny tydzień",
+    "days": "Dni tygodnia",
+    "dayA11y": "{{day}}, zajęte {{percent}}%",
+    "todaySuffix": ", dziś",
+    "legend": {
+      "job": "Zlecenie",
+      "visit": "Oględziny",
+      "hold": "Wstępnie, czeka na klienta"
+    }
+  },
+  "assistant": {
+    "title": "Asystent",
+    "subtitle": "Ty decydujesz, kiedy i jak AI odpowiada twoim klientom.",
+    "trustQuestion": "Czy AI ma samo umawiać oględziny stałym klientom?",
+    "trustA11y": "{{ok}} z {{total}} propozycji zatwierdzonych bez poprawek",
+    "trustOk": "{{count}} bez poprawek",
+    "trustEdited": "{{count}} poprawione",
+    "trustBody": "Tyle ostatnich propozycji oględzin zatwierdziłeś. Nadal dostaniesz podsumowanie każdej wizyty.",
+    "trustYes": "Tak, włącz",
+    "trustNo": "Jeszcze nie",
+    "levelTitle": "Ile AI może zrobić samo",
+    "levels": [
+      { "short": "Wyłączone", "name": "Wyłączone", "body": "AI tylko porządkuje skrzynkę i podpowiada krótkie odpowiedzi. Nic nie wysyła." },
+      { "short": "Szkice", "name": "Szkice", "body": "AI pisze odpowiedź i proponuje termin. Każdą wiadomość zatwierdzasz ty." },
+      { "short": "Półautomat", "name": "Półautomat", "body": "AI samo odpowiada na pytania o cenę, adres i wolne terminy. Rezerwacje, zmiany i reklamacje czekają na ciebie." },
+      { "short": "Autopilot", "name": "Autopilot w granicach reguł", "body": "AI samo umawia i przekłada według twoich reguł. Dostajesz podsumowanie, a wyjątki trafiają do ciebie." }
+    ],
+    "channelsTitle": "Kanały",
+    "channelModes": {
+      "inherit": "Jak wyżej",
+      "custom": "Własne ustawienie"
+    },
+    "rulesTitle": "Reguły",
+    "rules": {
+      "quiet_hours": { "title": "Nie wysyłaj nic samo w niedzielę i po 21:00", "body": "Wtedy AI tylko przygotowuje szkic." },
+      "price_ranges": { "title": "Przy pytaniu o cenę podawaj tylko widełki z cennika", "body": "I zawsze proponuj bezpłatne oględziny." },
+      "inspection_windows": { "title": "Oględziny umawiaj w dni robocze po 15:00 albo w sobotę rano", "body": "Żeby nie przerywać pracy na budowie." },
+      "skip_private": { "title": "Pomijaj kontakty z grupy Rodzina i Znajomi", "body": "AI nigdy im nie odpowiada." },
+      "holding_reply": { "title": "Jeśli nie zatwierdzę w 30 minut, napisz klientowi, że odpiszę do 18:00", "body": "Krótka, bezpieczna wiadomość." },
+      "complaints_to_owner": { "title": "Reklamacje zawsze do mnie", "body": "Tego nie da się wyłączyć." }
+    },
+    "styleTitle": "Jak AI pisze",
+    "form": "Forma",
+    "forms": { "formal": "Pan / Pani", "informal": "Na ty", "mirror": "Jak klient" },
+    "length": "Długość",
+    "lengths": { "short": "Krótko", "normal": "Normalnie", "detailed": "Dokładnie" },
+    "emoji": "Emoji",
+    "emojis": { "never": "Nigdy", "sparingly": "Oszczędnie" },
+    "previewLabel": "Tak AI odpowie na „Ile za metr płytek?”",
+    "aiSignsHint": "Gdy AI wysyła samo, podpisuje się jako asystent AI. Tego wymaga prawo (AI Act).",
+    "ownerSignsHint": "Wiadomości, które zatwierdzasz, wychodzą z twoim podpisem.",
+    "mirrorHint": " Przy „Jak klient” AI dopasuje formę do tego, jak pisze klient.",
+    "preview": {
+      "formalOpen": "Dzień dobry, ",
+      "informalOpen": "Cześć! ",
+      "core": "za układanie płytek w łazience biorę od 90 do 140 zł/m².",
+      "formalMore": " Dokładną cenę podam po bezpłatnych oględzinach. Kiedy mógłbym przyjechać?",
+      "informalMore": " Dokładną cenę podam po oględzinach, są za darmo. Kiedy mogę wpaść?",
+      "detail": " Cena zależy od formatu płytek i stanu ścian. W cenie jest fugowanie i silikonowanie.",
+      "emoji": " 🙂"
+    },
+    "reset": "Zacznij dane demo od nowa"
+  },
+  "fab": {
+    "open": "Dodaj",
+    "addVisit": "Dodaj wizytę",
+    "addVisitSub": "Oględziny albo zlecenie",
+    "block": "Zablokuj czas",
+    "blockSub": "AI nie umówi nic w tym czasie",
+    "sick": "Jestem chory",
+    "sickSub": "AI przełoży dzisiejsze wizyty"
+  },
+  "a11y": {
+    "mainNav": "Główne",
+    "progressDays": "Dzień {{day}} z {{total}}"
+  }
+}
