@@ -1,0 +1,15 @@
+node_modules/
+.expo/
+dist/
+web-build/
+*.tsbuildinfo
+.env
+.env.*
+!.env.example
+android/
+ios/
+.DS_Store
+coverage/
+supabase/.temp/
+expo-env.d.ts
+.vite/
