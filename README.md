@@ -33,8 +33,14 @@ Slots are real: `packages/core` computes them from working hours, Polish public 
 jobs, holds, travel time between sites and the owner's rules (e.g. inspections only after 15:00).
 Approving a case puts a hold in the calendar, and the next proposals avoid that time.
 
-Data is a demo business for now (`apps/mobile/src/data/demo.ts`); the Supabase backend and the AI
-orchestrator are the next steps (see `docs/decisions.md`).
+The AI pipeline lives in `packages/agent`: triage, slot lookup through the engine, the draft,
+code checks on everything the model wrote, and the decision whether a reply waits for the owner or
+goes out on its own. It runs against any model behind a small interface; the Claude adapter is
+included. A red-team set checks that a manipulated model still cannot send a discount, another
+client's phone number or a time the calendar never offered.
+
+Data is a demo business for now (`apps/mobile/src/data/demo.ts`); connecting the Supabase backend
+and the channels is the next step (see `docs/decisions.md`).
 
 ## Repository layout
 
