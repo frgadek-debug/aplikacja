@@ -9,9 +9,10 @@ const state = () => useApp.getState();
 function input(id: string, text?: string): CaseInput {
   const s = state();
   const c = s.cases.find((x) => x.id === id)!;
-  const slots = slotsForCase(c, s.events, s.settings, s.clock);
+  const slots = slotsForCase(c, s.events, s.settings, s.clock, s.business);
   const selected = slots[c.selected];
   return {
+    business: s.business,
     c,
     conversation: s.conversations.find((v) => v.id === c.conversationId)!,
     conversations: s.conversations,

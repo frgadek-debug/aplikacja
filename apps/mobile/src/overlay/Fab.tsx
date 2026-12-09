@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useTradesWording } from '../state/hooks';
 import { useUi } from '../state/ui';
 import { useTheme } from '../theme/ThemeProvider';
 import { fonts, radius } from '../theme/tokens';
@@ -14,6 +15,7 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
   const open = useUi((s) => s.fabOpen);
   const setOpen = useUi((s) => s.setFab);
   const toast = useUi((s) => s.showToast);
+  const trades = useTradesWording();
 
   const item = (icon: IconName, title: string, sub: string, onPress: () => void) => (
     <Press accessibilityRole="menuitem" onPress={onPress} style={styles.item}>
@@ -37,7 +39,7 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
       {open && <Pressable style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(10,12,16,0.28)' }]} onPress={() => setOpen(false)} accessibilityElementsHidden importantForAccessibility="no" />}
       {open && (
         <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.tile, bottom: bottom + 68, right }]}>
-          {item('visit', tr('fab.addVisit'), tr('fab.addVisitSub'), soon(tr('fab.addVisit')))}
+          {item('visit', tr('fab.addVisit'), tr(trades ? 'fab.addVisitSub' : 'fab.addVisitSubGeneric'), soon(tr('fab.addVisit')))}
           {item('lock', tr('fab.block'), tr('fab.blockSub'), soon(tr('fab.block')))}
           {item('sick', tr('fab.sick'), tr('fab.sickSub'), () => {
             setOpen(false);

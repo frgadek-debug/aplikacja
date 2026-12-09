@@ -1,7 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
-import { jobs } from '../../data/demo';
 import { capitalize, longDay } from '../../i18n/format';
 import { useApp } from '../../state/store';
 import { useUi } from '../../state/ui';
@@ -27,7 +26,11 @@ export function TodayScreen() {
   const cases = useApp((s) => s.cases);
   const events = useApp((s) => s.events);
   const conversations = useApp((s) => s.conversations);
+  const jobs = useApp((s) => s.jobs);
+  const demo = useApp((s) => s.business.demo);
   const openSheet = useUi((s) => s.openSheet);
+  // A business that has not received anything yet gets first steps instead of an overnight summary.
+  const fresh = conversations.length === 0 && cases.length === 0;
 
   const handled = conversations.filter((c) => c.aiDid);
   const replied = handled.filter((c) => c.status === 'ai_replied').length;
@@ -40,11 +43,13 @@ export function TodayScreen() {
     <Screen>
       <Header
         kicker={capitalize(longDay(clock.date))}
-        title={n ? tr('today.waiting', { count: n }) : tr('today.allDone')}
-        sub={tr('today.overnight', { total: conversations.length, replied, skipped })}
+        title={fresh ? tr('today.newTitle') : n ? tr('today.waiting', { count: n }) : tr('today.allDone')}
+        sub={fresh ? tr('today.newSub') : tr('today.overnight', { total: conversations.length, replied, skipped })}
       />
 
-      {n ? (
+      {fresh ? (
+        <FirstSteps />
+      ) : n ? (
         <CaseDeck cases={cases} width={Math.min(width, COLUMN)} />
       ) : (
         <Inset>
@@ -63,29 +68,95 @@ export function TodayScreen() {
         <Timeline date={clock.date} events={events} now={clock.minutes} />
       </Inset>
 
-      <Inset style={{ gap: 14 }}>
-        <SectionHeader title={tr('today.doneByAi')} action={<LinkButton label={tr('today.openInbox')} onPress={() => router.navigate('/inbox')} />} />
-        <GroutList>
-          {handled.map((c) => (
-            <Press key={c.id} accessibilityRole="button" onPress={() => openSheet({ type: 'conversation', id: c.id })} style={styles.row}>
-              <View style={[styles.mark, { backgroundColor: c.status === 'skipped' ? t.tile2 : t.cobaltSoft }]}>
-                <Icon name={c.status === 'skipped' ? 'skip' : 'check'} size={16} color={c.status === 'skipped' ? t.muted : t.cobalt} strokeWidth={2.4} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text variant="strong">{c.clientName}</Text>
-                <Text variant="small" tone="muted">
-                  {c.aiDid}
+      {handled.length > 0 && (
+        <Inset style={{ gap: 14 }}>
+          <SectionHeader title={tr('today.doneByAi')} action={<LinkButton label={tr('today.openInbox')} onPress={() => router.navigate('/inbox')} />} />
+          <GroutList>
+            {handled.map((c) => (
+              <Press key={c.id} accessibilityRole="button" onPress={() => openSheet({ type: 'conversation', id: c.id })} style={styles.row}>
+                <View style={[styles.mark, { backgroundColor: c.status === 'skipped' ? t.tile2 : t.cobaltSoft }]}>
+                  <Icon name={c.status === 'skipped' ? 'skip' : 'check'} size={16} color={c.status === 'skipped' ? t.muted : t.cobalt} strokeWidth={2.4} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text variant="strong">{c.clientName}</Text>
+                  <Text variant="small" tone="muted">
+                    {c.aiDid}
+                  </Text>
+                </View>
+              </Press>
+            ))}
+          </GroutList>
+        </Inset>
+      )}
+
+      {demo && (
+        <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
+          {tr('today.demo')}
+        </Text>
+      )}
+    </Screen>
+  );
+}
+
+const FIRST_STEPS = ['channels', 'calendar', 'assistant'] as const;
+
+/** What a new business does first. A step that does not work yet says so instead of pretending. */
+function FirstSteps() {
+  const t = useTheme();
+  const { t: tr } = useTranslation();
+  const router = useRouter();
+  const setFab = useUi((s) => s.setFab);
+  const action: Record<(typeof FIRST_STEPS)[number], (() => void) | null> = {
+    channels: null,
+    calendar: () => setFab(true),
+    assistant: () => router.navigate('/assistant'),
+  };
+  return (
+    <Inset style={{ gap: 14 }}>
+      <SectionHeader title={tr('today.firstSteps')} />
+      <GroutList>
+        {FIRST_STEPS.map((id, i) => {
+          const onPress = action[id];
+          const title = tr(`today.steps.${id}.title`);
+          const label = tr('today.stepsA11y', { n: i + 1, title });
+          const content = (
+            <>
+              <View style={[styles.num, { backgroundColor: onPress ? t.cobaltSoft : t.tile2 }]}>
+                <Text variant="label" style={{ color: onPress ? t.cobalt : t.muted }}>
+                  {i + 1}
                 </Text>
               </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text variant="strong" style={{ color: onPress ? t.ink : t.muted }}>
+                  {title}
+                </Text>
+                <Text variant="small" tone="muted">
+                  {tr(`today.steps.${id}.body`)}
+                </Text>
+              </View>
+              {onPress ? (
+                <Icon name="right" size={20} color={t.muted} />
+              ) : (
+                <View style={[styles.soon, { borderColor: t.grout }]}>
+                  <Text variant="caption" tone="muted">
+                    {tr('today.soon')}
+                  </Text>
+                </View>
+              )}
+            </>
+          );
+          return onPress ? (
+            <Press key={id} accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={styles.row}>
+              {content}
             </Press>
-          ))}
-        </GroutList>
-      </Inset>
-
-      <Text variant="caption" tone="muted" style={{ textAlign: 'center' }}>
-        {tr('today.demo')}
-      </Text>
-    </Screen>
+          ) : (
+            <View key={id} accessible accessibilityLabel={`${label}. ${tr('today.soon')}`} style={styles.row}>
+              {content}
+            </View>
+          );
+        })}
+      </GroutList>
+    </Inset>
   );
 }
 
@@ -93,4 +164,6 @@ const styles = StyleSheet.create({
   clear: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 20, borderRadius: radius.xl, borderWidth: 1 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 58 },
   mark: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  num: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  soon: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
 });

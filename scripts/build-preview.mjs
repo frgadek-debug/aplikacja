@@ -45,7 +45,7 @@ html = html.replace(
 html = html.replace(/<link rel="icon"[^>]*>/, '');
 html = html.replace(
   /<title>[^<]*<\/title>/,
-  `<title>TerminAI podgląd</title>\n<meta name="claude:search" content="Podgląd aplikacji TerminAI dla fachowca: ekran Dziś z talią spraw do decyzji, skrzynka wiadomości z wielu kanałów, kalendarz tygodnia z płytek i ustawienia asystenta AI. Można zatwierdzać propozycje odpowiedzi z terminem na linijce dnia, cofać wysyłkę i zmieniać reguły. Dane są przykładowe.">`,
+  `<title>TerminAI podgląd</title>\n<meta name="claude:search" content="Podgląd aplikacji TerminAI: ekran powitalny, ustawienie własnej firmy w pięciu krokach (branża, nazwa i podpis, godziny, usługi z cenami, poziom AI) albo przykładowa firma glazurnicza. W przykładzie: ekran Dziś z talią spraw do decyzji, skrzynka wiadomości z wielu kanałów, kalendarz tygodnia z płytek i ustawienia asystenta AI. Dane są przykładowe.">`,
 );
 writeFileSync(out, html);
 console.log(`Preview written to ${out} (${(html.length / 1024 / 1024).toFixed(2)} MB)`);

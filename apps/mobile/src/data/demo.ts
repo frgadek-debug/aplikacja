@@ -7,7 +7,8 @@
  */
 import { interval, parseTime, type LocalDate, type WorkingHours } from '@terminai/core';
 import type { AgentService, FaqEntry } from '@terminai/agent';
-import type { Business, CalendarEvent, Conversation, Job, PendingCase, Place, Settings, Stamp } from '../state/types';
+import { setupFromTemplate, TEMPLATES } from '@terminai/templates';
+import type { Business, BusinessInfo, CalendarEvent, Conversation, Job, PendingCase, Place, Settings, Stamp } from '../state/types';
 
 export const DEMO_NOW = { date: '2026-12-08', minutes: parseTime('07:41'), epochMs: Date.UTC(2026, 11, 8, 6, 41) };
 
@@ -277,6 +278,18 @@ export const faq: FaqEntry[] = [
   { question: 'Jak można zapłacić?', answer: 'Przelewem lub gotówką po odbiorze prac.' },
   { question: 'Czy jest gwarancja?', answer: '24 miesiące gwarancji na wykonane prace.' },
 ];
+
+/** Marek's business as the app sees it: the tradesperson template with his own prices and hours. */
+export function demoBusiness(): BusinessInfo {
+  const setup = setupFromTemplate(TEMPLATES.trades, { businessName: business.name, ownerName: 'Marek Wójcik' });
+  return {
+    ...setup,
+    demo: true,
+    profile: { ...setup.profile, aiSignature: business.aiSignature, hoursText: 'pon–pt 8–17, sob 8–13', services, faq },
+    workingHours,
+    booking: { ...setup.booking, minLeadMin: 120, windowsByTag: { inspection: inspectionWindows } },
+  };
+}
 
 /** Recent inspection proposals: 38 approved as written, 2 edited (feeds the trust question). */
 export const inspectionTrackRecord = { approved: 38, edited: 2 };

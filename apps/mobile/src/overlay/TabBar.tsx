@@ -1,7 +1,6 @@
 import type { BottomTabBarProps } from 'expo-router/js-tabs';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import { business } from '../data/demo';
 import { useApp } from '../state/store';
 import { useTheme } from '../theme/ThemeProvider';
 import { fonts } from '../theme/tokens';
@@ -17,6 +16,7 @@ export function TabBar({ state, descriptors, navigateToTab, insets, wide }: Bott
   const t = useTheme();
   const { t: tr } = useTranslation();
   const waiting = useApp((s) => s.conversations.filter((c) => c.status === 'needs_owner').length);
+  const businessName = useApp((s) => s.business.profile.name);
 
   return (
     <View
@@ -30,7 +30,7 @@ export function TabBar({ state, descriptors, navigateToTab, insets, wide }: Bott
     >
       {wide && (
         <Text style={{ fontFamily: fonts.displayBold, fontSize: 20, marginBottom: 20, paddingHorizontal: 12 }} numberOfLines={1}>
-          {business.name}
+          {businessName}
         </Text>
       )}
       {state.routes.map((route, i) => {

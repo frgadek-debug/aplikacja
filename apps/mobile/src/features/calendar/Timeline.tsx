@@ -2,6 +2,7 @@ import { formatTime } from '@terminai/core';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
+import { useTradesWording } from '../../state/hooks';
 import { estimateTravel } from '../../state/scheduling';
 import type { CalendarEvent } from '../../state/types';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -40,8 +41,9 @@ function FreeBlock({ text, id }: { text: string; id: string }) {
 export function Timeline({ date, events, now, showTail = true }: { date: string; events: CalendarEvent[]; now?: number; showTail?: boolean }) {
   const t = useTheme();
   const { t: tr } = useTranslation();
+  const trades = useTradesWording();
   const day = events.filter((e) => e.date === date).sort((a, b) => a.start - b.start);
-  if (!day.length) return <FreeBlock text={tr('timeline.freeDay')} id={`free-${date}`} />;
+  if (!day.length) return <FreeBlock text={tr(trades ? 'timeline.freeDay' : 'timeline.freeDayGeneric')} id={`free-${date}`} />;
 
   const rows: React.ReactNode[] = [];
   let nowShown = now === undefined;
@@ -104,7 +106,7 @@ export function Timeline({ date, events, now, showTail = true }: { date: string;
           </Text>
         </View>
         <View style={{ flex: 1 }}>
-          <FreeBlock text={tr('timeline.freeRest')} id={`tail-${date}`} />
+          <FreeBlock text={tr(trades ? 'timeline.freeRest' : 'timeline.freeRestGeneric')} id={`tail-${date}`} />
         </View>
       </View>,
     );

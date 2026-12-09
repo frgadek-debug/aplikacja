@@ -26,7 +26,7 @@ MVP phases, section 18 = open decisions. If a change contradicts it, say so befo
 ```
 apps/mobile        Expo SDK 58 + Expo Router app (Android, iOS later, web panel)
   src/app          routes only (thin files)
-  src/features     screens and feature components (today, inbox, calendar, assistant, cases)
+  src/features     screens and feature components (setup, today, inbox, calendar, assistant, cases)
   src/overlay      sheet, toast, tab bar, FAB
   src/ui           primitives (Text, Button, Icon, GroutList, controls)
   src/theme        design tokens (tile/grout palette, Geologica cuts)
@@ -34,6 +34,7 @@ apps/mobile        Expo SDK 58 + Expo Router app (Android, iOS later, web panel)
   src/data/demo.ts demo business used until the backend is connected
 packages/core      domain logic in plain TS: availability engine, time, Polish holidays
 packages/agent     AI pipeline: triage, draft, code validation, autonomy decisions, red-team set
+packages/templates industry templates as JSON (doc 6): services, hours, FAQ, AI questions
 supabase           SQL migrations + schema tests on PGlite
 scripts            build-fonts.py (static Geologica cuts from the variable font)
 ```

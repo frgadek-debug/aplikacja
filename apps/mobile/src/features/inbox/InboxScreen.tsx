@@ -37,17 +37,19 @@ export function InboxScreen() {
   return (
     <Screen>
       <Header title={tr('inbox.title')} sub={tr('inbox.subtitle')} />
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        accessibilityLabel={tr('inbox.filter')}
-        contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8 }}
-        style={{ marginTop: -8 }}
-      >
-        {filters.map(([k, n]) => (
-          <Chip key={k} label={tr(`inbox.filters.${k}`)} count={n} selected={filter === k} onPress={() => setFilter(k)} />
-        ))}
-      </ScrollView>
+      {conversations.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          accessibilityLabel={tr('inbox.filter')}
+          contentContainerStyle={{ paddingHorizontal: GUTTER, gap: 8 }}
+          style={{ marginTop: -8 }}
+        >
+          {filters.map(([k, n]) => (
+            <Chip key={k} label={tr(`inbox.filters.${k}`)} count={n} selected={filter === k} onPress={() => setFilter(k)} />
+          ))}
+        </ScrollView>
+      )}
       {groups.length ? (
         groups.map(([g, list]) => (
           <Inset key={g} style={{ gap: 8 }}>
@@ -67,7 +69,7 @@ export function InboxScreen() {
       ) : (
         <Inset>
           <View style={[styles.empty, { backgroundColor: t.tile, borderColor: t.grout }]}>
-            <Text tone="muted">{tr('inbox.empty')}</Text>
+            <Text tone="muted">{tr(conversations.length ? 'inbox.empty' : 'inbox.emptyNew')}</Text>
           </View>
         </Inset>
       )}

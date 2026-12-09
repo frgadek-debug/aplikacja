@@ -1,4 +1,5 @@
 import { addDays, dayOfMonth, formatTime, monthOf, weekdayOf, type LocalDate, type Minutes } from '@terminai/core';
+import type { PriceSpec } from '@terminai/agent';
 import i18n from './index';
 
 const list = (key: 'weekdays' | 'weekdaysAcc' | 'weekdaysShort' | 'monthsGen' | 'months'): string[] =>
@@ -61,4 +62,24 @@ export function stampLong(at: { date: LocalDate; minutes: Minutes }, today: Loca
 
 export function range(start: Minutes, end: Minutes): string {
   return i18n.t('dates.range', { start: formatTime(start), end: formatTime(end) });
+}
+
+/** "od 120 zł/m²", "90–140 zł", "bezpłatnie": how a price looks in the app. */
+export function priceLabel(price: PriceSpec): string {
+  const amount = (n: number | undefined) => (n ?? 0).toLocaleString('pl-PL');
+  const base =
+    price.type === 'free' || price.type === 'quote'
+      ? i18n.t(`price.${price.type}`)
+      : price.type === 'range'
+        ? i18n.t('price.range', { min: amount(price.min), max: amount(price.max) })
+        : i18n.t(`price.${price.type}`, { amount: amount(price.min) });
+  return price.unit && price.type !== 'free' && price.type !== 'quote' ? i18n.t('price.perUnit', { price: base, unit: price.unit }) : base;
+}
+
+/** "45 min", "8 h", "1 h 30 min" */
+export function durationLabel(minutes: number): string {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return i18n.t('duration.minutes', { m });
+  return m ? i18n.t('duration.hoursMinutes', { h, m }) : i18n.t('duration.hours', { h });
 }

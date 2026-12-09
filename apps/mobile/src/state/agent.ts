@@ -20,23 +20,12 @@ import {
   type ValidAction,
 } from '@terminai/agent';
 import type { Slot } from '@terminai/core';
-import { business, faq, services } from '../data/demo';
-import type { Conversation, PendingCase, ProposalKind, Settings } from './types';
+import type { BusinessInfo, Conversation, PendingCase, ProposalKind, Settings } from './types';
 
 const SERVICE_FOR: Record<ProposalKind, string> = { inspection: 'inspection', reschedule: 'grout', warranty_visit: 'warranty' };
 
-export function businessProfile(settings: Settings): BusinessProfile {
-  return {
-    id: 'demo',
-    name: business.name,
-    industry: 'trades',
-    ownerSignature: business.ownerSignature,
-    aiSignature: business.aiSignature,
-    hoursText: 'pon–pt 8–17, sob 8–13',
-    services,
-    faq,
-    style: { ...settings.style, forbiddenPhrases: [], examples: [] },
-  };
+export function businessProfile(business: BusinessInfo, settings: Settings): BusinessProfile {
+  return { ...business.profile, style: { ...business.profile.style, ...settings.style } };
 }
 
 /** The app's switches as the agent's settings. */
@@ -84,6 +73,7 @@ function intentOf(c: PendingCase): AgentIntent {
 }
 
 export interface CaseInput {
+  business: BusinessInfo;
   c: PendingCase;
   conversation: Conversation;
   conversations: Conversation[];
@@ -94,9 +84,9 @@ export interface CaseInput {
 }
 
 /** Same checks the backend runs on AI drafts. */
-export function checkText({ c, conversation, conversations, settings, slots, text }: CaseInput): Issue[] {
+export function checkText({ business, c, conversation, conversations, settings, slots, text }: CaseInput): Issue[] {
   return validateReply(text, {
-    business: businessProfile(settings),
+    business: businessProfile(business, settings),
     client: clientCard(conversation),
     channel: conversation.channel,
     intent: intentOf(c),
@@ -137,7 +127,7 @@ export function caseDecision(input: CaseInput): Decision {
   const { c, conversation, settings, selected } = input;
   const lastClient = [...conversation.messages].reverse().find((m) => m.author === 'client');
   const at = lastClient?.at ?? { date: '2026-12-08', minutes: 0 };
-  const service = services.find((s) => s.id === SERVICE_FOR[c.proposal.kind]);
+  const service = input.business.profile.services.find((s) => s.id === SERVICE_FOR[c.proposal.kind]);
   const slot = selected ? offered(c, [selected])[0] : undefined;
   const actions: ValidAction[] =
     c.proposal.kind === 'reschedule' && slot
