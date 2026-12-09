@@ -6,6 +6,7 @@
  * rather than in the translation files.
  */
 import { interval, parseTime, type LocalDate, type WorkingHours } from '@terminai/core';
+import type { AgentService, FaqEntry } from '@terminai/agent';
 import type { Business, CalendarEvent, Conversation, Job, PendingCase, Place, Settings, Stamp } from '../state/types';
 
 export const DEMO_NOW = { date: '2026-12-08', minutes: parseTime('07:41'), epochMs: Date.UTC(2026, 11, 8, 6, 41) };
@@ -88,6 +89,7 @@ export const conversations: Conversation[] = [
     clientName: 'Joanna Wiśniewska',
     initials: 'JW',
     channel: 'sms',
+    visits: 0,
     status: 'needs_owner',
     clientNote: 'Nowa klientka',
     intent: 'quote_request',
@@ -100,6 +102,7 @@ export const conversations: Conversation[] = [
     clientName: 'Tomasz Kamiński',
     initials: 'TK',
     channel: 'whatsapp',
+    visits: 2,
     status: 'needs_owner',
     clientNote: 'Stały klient, 2 zlecenia',
     intent: 'reschedule',
@@ -112,6 +115,7 @@ export const conversations: Conversation[] = [
     clientName: 'Krystyna Zielińska',
     initials: 'KZ',
     channel: 'messenger',
+    visits: 1,
     status: 'needs_owner',
     clientNote: 'Łazienka z października',
     intent: 'complaint',
@@ -124,6 +128,7 @@ export const conversations: Conversation[] = [
     clientName: 'Anna Nowak',
     initials: 'AN',
     channel: 'instagram',
+    visits: 1,
     status: 'ai_replied',
     clientNote: 'Oględziny kuchni dziś o 15:00',
     intent: 'price_question',
@@ -138,6 +143,7 @@ export const conversations: Conversation[] = [
     clientName: 'Piotr Lis',
     initials: 'PL',
     channel: 'sms',
+    visits: 1,
     status: 'ai_replied',
     clientNote: 'Kuchnia w czwartek',
     intent: 'confirmation',
@@ -153,6 +159,7 @@ export const conversations: Conversation[] = [
     clientName: 'Magdalena Kruk',
     initials: 'MK',
     channel: 'web_form',
+    visits: 0,
     status: 'ai_replied',
     clientNote: 'Formularz ze strony',
     intent: 'quote_request',
@@ -167,6 +174,7 @@ export const conversations: Conversation[] = [
     clientName: 'Leasing Maszyn Budowlanych',
     initials: 'LM',
     channel: 'email',
+    visits: 0,
     status: 'skipped',
     clientNote: 'Spam',
     intent: 'spam',
@@ -178,6 +186,7 @@ export const conversations: Conversation[] = [
     clientName: 'Mama',
     initials: 'M',
     channel: 'sms',
+    visits: 0,
     status: 'skipped',
     clientNote: 'Kontakt prywatny',
     intent: 'private',
@@ -251,8 +260,23 @@ export const settings: Settings = {
   channelModes: { sms: 'inherit', whatsapp: 'inherit', messenger: 'inherit', instagram: 'inherit', email: 1, web_form: 'inherit' },
   rules: { quiet_hours: true, price_ranges: true, inspection_windows: true, skip_private: true, holding_reply: false, complaints_to_owner: true },
   style: { form: 'formal', length: 'normal', emoji: 'never' },
+  draftDisclosure: true,
   trustAsked: false,
 };
+
+/** Price list and knowledge base the AI may quote from (doc 5.3.7: prices only from here). */
+export const services: AgentService[] = [
+  { id: 'inspection', name: 'Oględziny i wycena', durationMin: 30, onSite: true, price: { type: 'free' }, tag: 'inspection', aiNotes: 'Przy wycenach zawsze proponuj najpierw oględziny.' },
+  { id: 'tiling', name: 'Układanie płytek', durationMin: 480, onSite: true, price: { type: 'range', min: 90, max: 140, unit: 'm²' } },
+  { id: 'grout', name: 'Fugowanie', durationMin: 240, onSite: true, price: { type: 'range', min: 300, max: 600 } },
+  { id: 'warranty', name: 'Poprawka gwarancyjna', durationMin: 60, onSite: true, price: { type: 'free' } },
+];
+
+export const faq: FaqEntry[] = [
+  { question: 'Gdzie pracujesz?', answer: 'Warszawa i okolice do 30 km.' },
+  { question: 'Jak można zapłacić?', answer: 'Przelewem lub gotówką po odbiorze prac.' },
+  { question: 'Czy jest gwarancja?', answer: '24 miesiące gwarancji na wykonane prace.' },
+];
 
 /** Recent inspection proposals: 38 approved as written, 2 edited (feeds the trust question). */
 export const inspectionTrackRecord = { approved: 38, edited: 2 };

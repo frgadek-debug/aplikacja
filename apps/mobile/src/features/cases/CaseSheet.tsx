@@ -1,4 +1,5 @@
 import { formatTime } from '@terminai/core';
+import type { TFunction } from 'i18next';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,6 +7,7 @@ import { Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { shortDay, stampLong } from '../../i18n/format';
 import { Sheet } from '../../overlay/Sheet';
 import { SheetHeader } from '../../overlay/SheetHeader';
+import { caseDecision, ownerChecks, type CaseInput } from '../../state/agent';
 import { useCaseSlots, useConversation } from '../../state/hooks';
 import { draftText, useApp } from '../../state/store';
 import type { PendingCase } from '../../state/types';
@@ -40,6 +42,8 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
   const v = useConversation(c.conversationId);
   const today = useApp((s) => s.clock.date);
   const events = useApp((s) => s.events);
+  const conversations = useApp((s) => s.conversations);
+  const settings = useApp((s) => s.settings);
   const selectSlot = useApp((s) => s.selectSlot);
   const setDraftText = useApp((s) => s.setDraftText);
   const approve = useApp((s) => s.approveCase);
@@ -57,7 +61,10 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
   const channel = tr(`channels.${v.channel}`);
   const complaint = c.intent === 'complaint';
   const slot = slots[c.selected] ?? slots[0];
-  const text = draftText(c, slot);
+  const text = draftText(c, slot, settings.draftDisclosure);
+  const caseInput: CaseInput = { c, conversation: v, conversations, settings, slots, selected: slot, text };
+  const waits = waitingLine(caseInput, tr);
+  const issues = ownerChecks({ ...caseInput, text: editing ? editValue : text });
   const lastClient = [...v.messages].reverse().find((m) => m.author === 'client');
   const shown = showAll ? slots : slots.slice(0, VISIBLE_SLOTS);
   const prevEnd = slot ? events.filter((e) => e.date === slot.date && e.end <= slot.start).sort((a, b) => b.end - a.end)[0]?.end : undefined;
@@ -94,7 +101,7 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
 
   const saveEdit = () => {
     const next = editValue.trim();
-    setDraftText(c.id, next && next !== draftText({ ...c, editedText: null }, slot).trim() ? editValue : null);
+    setDraftText(c.id, next && next !== draftText({ ...c, editedText: null }, slot, settings.draftDisclosure).trim() ? editValue : null);
     setEditing(false);
   };
 
@@ -149,6 +156,11 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
           <Text variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
             {tr(`confidence.${c.confidence}`)}
           </Text>
+          {waits && (
+            <Text variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
+              {waits}
+            </Text>
+          )}
         </View>
 
         {complaint && (
@@ -241,6 +253,21 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
               {tr('case.editedHint')}
             </Text>
           )}
+          {issues.length > 0 && (
+            <View style={[styles.warn, { backgroundColor: t.chalkSoft }]} accessibilityLiveRegion="polite">
+              <Icon name="alert" size={20} color={t.chalk} />
+              <View style={{ flex: 1, gap: 4 }}>
+                <Text variant="strong" style={{ fontSize: 15 }}>
+                  {tr('case.checkTitle')}
+                </Text>
+                {issues.map((i, n) => (
+                  <Text key={`${i.code}-${n}`} style={{ fontSize: 15 }}>
+                    {tr(`case.checks.${i.code}`, { detail: i.detail })}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          )}
         </View>
 
         <View style={[styles.details, { backgroundColor: t.tile2 }]}>
@@ -258,6 +285,23 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
       </ScrollView>
     </Sheet>
   );
+}
+
+/**
+ * "Czeka na ciebie, bo …": the decision engine's reasons with the current settings. Complaints
+ * already have their own warning, so that reason is not repeated.
+ */
+function waitingLine(input: CaseInput, tr: TFunction): string | null {
+  const { route } = caseDecision(input);
+  if (route.kind === 'auto_send') return tr('case.autoNow');
+  if (route.kind !== 'approval') return null;
+  const reasons = route.reasons.filter((r) => r !== 'complaint_locked');
+  if (reasons.length === 0) return null;
+  const sentences = reasons.map((r, i) => {
+    const sentence = tr(`case.holdReasons.${r}`);
+    return i === 0 ? sentence : sentence.charAt(0).toUpperCase() + sentence.slice(1);
+  });
+  return `${tr('case.waitsTitle')} ${sentences.join(' ')}`;
 }
 
 const styles = StyleSheet.create({

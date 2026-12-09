@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@terminai/agent": "workspace:*",
     "@terminai/core": "workspace:*",
     "expo": "~58.1.2",
     "expo-constants": "~58.0.16",

@@ -40,6 +40,7 @@ interface AppState extends Data {
   setChannelMode(channel: ChannelType, mode: ChannelMode): void;
   toggleRule(rule: RuleId): void;
   setStyle(patch: Partial<StyleSettings>): void;
+  setDraftDisclosure(on: boolean): void;
   answerTrust(enable: boolean): void;
   resetDemo(): void;
 }
@@ -50,11 +51,15 @@ function seed(): Data {
   return clone({ events: demo.events, conversations: demo.conversations, cases: demo.cases, settings: demo.settings });
 }
 
-/** The reply text for a case with the chosen slot filled in (unless the owner rewrote it). */
-export function draftText(c: PendingCase, slot: Slot | undefined): string {
+/**
+ * The reply text for a case with the chosen slot filled in (unless the owner rewrote it). Approved
+ * drafts carry the light AI marking unless the owner switched it off (doc 11.2).
+ */
+export function draftText(c: PendingCase, slot: Slot | undefined, draftDisclosure = true): string {
   if (c.editedText !== null) return c.editedText;
   const when = slot ? slotPhrase(slot.date, slot.start) : '…';
-  return c.draftTemplate.replace('{{slot}}', when).replace('{{signature}}', demo.business.ownerSignature);
+  const signature = draftDisclosure ? demo.business.aiSignature : demo.business.ownerSignature;
+  return c.draftTemplate.replace('{{slot}}', when).replace('{{signature}}', signature);
 }
 
 export const useApp = create<AppState>()((set, get) => {
@@ -79,7 +84,7 @@ export const useApp = create<AppState>()((set, get) => {
       const c = s.cases.find((x) => x.id === caseId);
       if (!c) return;
       const undoSnapshot = snapshot();
-      const text = draftText(c, slot);
+      const text = draftText(c, slot, s.settings.draftDisclosure);
       const p = c.proposal;
       const hold: Partial<CalendarEvent> = { date: slot.date, start: slot.start, end: slot.end, kind: 'hold' };
       const events = p.moveEventId
@@ -140,6 +145,7 @@ export const useApp = create<AppState>()((set, get) => {
     toggleRule: (rule) =>
       set((s) => (rule === 'complaints_to_owner' ? s : { settings: { ...s.settings, rules: { ...s.settings.rules, [rule]: !s.settings.rules[rule] } } })),
     setStyle: (patch) => set((s) => ({ settings: { ...s.settings, style: { ...s.settings.style, ...patch } } })),
+    setDraftDisclosure: (on) => set((s) => ({ settings: { ...s.settings, draftDisclosure: on } })),
     answerTrust: (enable) =>
       set((s) => ({
         settings: { ...s.settings, trustAsked: true, autonomy: enable ? (Math.max(s.settings.autonomy, 2) as Autonomy) : s.settings.autonomy },

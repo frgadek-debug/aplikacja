@@ -50,7 +50,9 @@ describe('approving a case', () => {
     const slot = slots('jw')[0]!;
     const text = draftText(caseById('jw'), slot);
     expect(text).toContain('wtorek 8 grudnia o 16:00');
-    expect(text).toContain('Marek Wójcik, Wójcik Płytki');
+    // Light AI marking on approved drafts is on by default (doc 11.2).
+    expect(text).toContain('Asystent AI firmy Wójcik Płytki');
+    expect(draftText(caseById('jw'), slot, false)).toContain('Marek Wójcik, Wójcik Płytki');
 
     state().approveCase('jw', slot);
     expect(state().cases.map((c) => c.id)).toEqual(['tk', 'kz']);

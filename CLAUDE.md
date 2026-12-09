@@ -12,6 +12,9 @@ MVP phases, section 18 = open decisions. If a change contradicts it, say so befo
 - Every UI string goes in `apps/mobile/src/i18n/pl.json` (typed keys). No Polish literals in components.
   Demo data (`src/data/demo.ts`) is data, not UI copy, so it may be Polish.
 - Free slots are computed by code (`packages/core`), never by the language model (doc 9.3).
+- The model is untrusted (doc 9.5): every draft goes through `packages/agent/src/validate.ts` and
+  `policy.ts`. Add each new attack to `src/redteam/corpus.ts`. The AI disclosure and signature are
+  added by code (`compose.ts`), never by the model.
 - Double booking is prevented in the database (`appointments_no_overlap` EXCLUDE constraint).
 - The AI never does anything irreversible without the control the owner set (autonomy levels,
   locked rules such as "complaints always to me").
@@ -30,6 +33,7 @@ apps/mobile        Expo SDK 58 + Expo Router app (Android, iOS later, web panel)
   src/state        zustand stores, types, scheduling glue
   src/data/demo.ts demo business used until the backend is connected
 packages/core      domain logic in plain TS: availability engine, time, Polish holidays
+packages/agent     AI pipeline: triage, draft, code validation, autonomy decisions, red-team set
 supabase           SQL migrations + schema tests on PGlite
 scripts            build-fonts.py (static Geologica cuts from the variable font)
 ```
@@ -43,6 +47,7 @@ pnpm dev          # dev server (Expo Go / dev build)
 pnpm test         # core engine, schema (PGlite) and app logic tests
 pnpm typecheck
 pnpm lint
+pnpm --filter @terminai/agent eval   # live model check, needs ANTHROPIC_API_KEY, costs a few cents
 ```
 
 In this sandbox `npx expo install` needs `EXPO_OFFLINE=1` (the Expo API host is not reachable).

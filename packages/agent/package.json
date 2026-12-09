@@ -1,0 +1,26 @@
+{
+  "name": "@terminai/agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI agent pipeline: triage, drafting, code validation of AI replies and the autonomy decision engine (doc 5.3, 9.4, 9.5).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "eval": "vitest run --config vitest.eval.config.ts"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "@terminai/core": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./anthropic": "./src/llm/anthropic.ts"
+  }
+}
