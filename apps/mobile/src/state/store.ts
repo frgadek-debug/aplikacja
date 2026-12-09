@@ -16,6 +16,7 @@ import type {
   Settings,
   StyleSettings,
 } from './types';
+import { conflicts } from './booking';
 import { wallClock, type Clock } from './scheduling';
 
 /** Everything that an undo restores. */
@@ -40,6 +41,8 @@ interface AppState extends Data {
   approveCase(caseId: string, slot: Slot): void;
   rejectCase(caseId: string, reason: string): void;
   sendOwnerMessage(conversationId: string, text: string): void;
+  /** Adds a visit or blocked time the owner entered. Returns the entries it would clash with; nothing is added then. */
+  addEvent(event: CalendarEvent): CalendarEvent[];
   undo(): boolean;
   clearUndo(): void;
 
@@ -170,6 +173,14 @@ export const useApp = create<AppState>()((set, get) => {
             : v,
         ),
       });
+    },
+
+    addEvent: (event) => {
+      const s = get();
+      const clash = conflicts(s.events, event.date, event);
+      if (clash.length) return clash;
+      set({ undoSnapshot: snapshot(), events: [...s.events, event] });
+      return [];
     },
 
     undo: () => {

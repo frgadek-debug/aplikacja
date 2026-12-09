@@ -1,6 +1,10 @@
 import { create } from 'zustand';
 
-export type Sheet = { type: 'case'; id: string } | { type: 'conversation'; id: string; focusComposer?: boolean } | null;
+export type Sheet =
+  | { type: 'case'; id: string }
+  | { type: 'conversation'; id: string; focusComposer?: boolean }
+  | { type: 'newEvent'; mode: 'visit' | 'block' }
+  | null;
 
 interface Toast {
   id: number;

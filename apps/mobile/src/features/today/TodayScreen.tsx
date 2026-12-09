@@ -105,10 +105,10 @@ function FirstSteps() {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const router = useRouter();
-  const setFab = useUi((s) => s.setFab);
+  const openSheet = useUi((s) => s.openSheet);
   const action: Record<(typeof FIRST_STEPS)[number], (() => void) | null> = {
     channels: null,
-    calendar: () => setFab(true),
+    calendar: () => openSheet({ type: 'newEvent', mode: 'visit' }),
     assistant: () => router.navigate('/assistant'),
   };
   return (

@@ -216,7 +216,6 @@
     "trustYes": "Włączone. AI samo umówi oględziny stałym klientom, a ty dostaniesz podsumowanie.",
     "trustNo": "Dobrze, zapytam znowu za kilka tygodni.",
     "reset": "Dane demo zaczynają się od nowa.",
-    "soon": "{{feature}}: ta funkcja jeszcze nie działa.",
     "sick": "Wkrótce AI przygotuje wiadomości do dzisiejszych klientów z nowymi terminami. Wyślesz je jednym przyciskiem."
   },
   "calendar": {
@@ -341,8 +340,6 @@
     "weekend": "Sobota i niedziela",
     "from": "Od",
     "to": "Do",
-    "earlier": "Wcześniej: {{label}}",
-    "later": "Później: {{label}}",
     "noDays": "Wybierz przynajmniej jeden dzień pracy.",
     "servicesTitle": "Co robisz dla klientów?",
     "servicesSub": "AI poda klientowi tylko ceny z tej listy. Czasy i ceny zmienisz później.",
@@ -351,6 +348,41 @@
     "aiSub": "Na start AI niczego nie wysyła samo. Gdy zobaczysz, że dobrze odpisuje, pozwolisz mu na więcej w zakładce Asystent.",
     "recommended": "Polecane",
     "done": "Gotowe. Firma {{name}} jest ustawiona."
+  },
+  "newEvent": {
+    "visitTitle": "Nowa wizyta",
+    "blockTitle": "Zablokuj czas",
+    "blockSub": "AI nie umówi nic w tym czasie.",
+    "close": "Zamknij",
+    "clientName": "Klient",
+    "clientNamePlaceholder": "Np. Anna Nowak",
+    "phone": "Telefon (nieobowiązkowo)",
+    "phoneLabel": "tel.",
+    "address": "Adres (nieobowiązkowo)",
+    "addressPlaceholder": "Np. Grójecka 12, Ochota",
+    "service": "Usługa",
+    "day": "Dzień",
+    "dayOff": "wolne",
+    "time": "Godzina",
+    "noTimes": "Tego dnia nie ma wolnego miejsca na tę usługę w godzinach pracy.",
+    "outsideHours": "Pokaż też godziny poza pracą",
+    "outsideHoursHint": "Od 6:00 do 22:00. Kolizje z innymi wpisami dalej są sprawdzane.",
+    "save": "Dodaj wizytę",
+    "missing": "Wpisz klienta i wybierz godzinę.",
+    "added": "Dodano: {{when}}, {{service}}.",
+    "allDay": "Cały dzień",
+    "from": "Od",
+    "to": "Do",
+    "reason": "Powód (widzisz go tylko ty)",
+    "reasonPlaceholder": "Np. hurtownia, urlop",
+    "blockDefault": "Zablokowane",
+    "blockSave": "Zablokuj",
+    "blocked": "Zablokowano: {{when}}. AI nic tu nie umówi.",
+    "conflict": "W tym czasie masz już: {{titles}}. Wybierz inny czas albo najpierw to przełóż."
+  },
+  "time": {
+    "earlier": "Wcześniej: {{label}}",
+    "later": "Później: {{label}}"
   },
   "price": {
     "free": "bezpłatnie",
