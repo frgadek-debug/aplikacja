@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import type { LocalDate, Minutes, Slot } from '@terminai/core';
+import type { LocalDate, Minutes, Slot, WorkingHours } from '@terminai/core';
+import type { AgentService, FaqEntry } from '@terminai/agent';
 import i18n from '../i18n';
 import * as demo from '../data/demo';
-import { atSlot, slotPhrase } from '../i18n/format';
+import { atSlot, hoursText, slotPhrase } from '../i18n/format';
 import type { BusinessSetup } from '@terminai/templates';
 import type {
   Autonomy,
@@ -86,6 +87,18 @@ interface AppState extends Data {
   /** Cancels the rest of a day: apologies with two new times each, held until the clients answer. Returns how many clients got a message. */
   takeDayOff(date: LocalDate): number;
   setReminders(patch: Partial<ReminderSettings>): void;
+  /** The owner's note about a client for the AI; empty text removes it. */
+  setClientNote(conversationId: string, note: string): void;
+  /** A private contact (family, friends): the AI never answers and leaves it out of summaries (doc 7.2, item 15). */
+  setPrivate(conversationId: string, isPrivate: boolean): void;
+  /** Business name, phone and area; the signatures follow the name. */
+  updateProfile(patch: { name?: string; phone?: string; address?: string }): void;
+  setWorkingHours(hours: WorkingHours): void;
+  /** Adds or replaces a service in the price list (the AI quotes prices only from here). */
+  saveService(service: AgentService): void;
+  /** Removes a service; the last one stays, the AI needs something to offer. */
+  removeService(id: string): void;
+  setFaq(list: FaqEntry[]): void;
   setQuickReplies(list: string[]): void;
   /** Adds a visit or blocked time the owner entered. Returns the entries it would clash with; nothing is added then. */
   addEvent(event: CalendarEvent): CalendarEvent[];
@@ -417,6 +430,72 @@ export const useApp = create<AppState>()((set, get) => {
     setReminders: (patch) => set((s) => ({ settings: { ...s.settings, reminders: { ...s.settings.reminders, ...patch } } })),
     setQuickReplies: (list) => set((s) => ({ settings: { ...s.settings, quickReplies: list } })),
 
+    setClientNote: (conversationId, note) =>
+      set((s) => ({ conversations: s.conversations.map((c) => (c.id === conversationId ? { ...c, aiNote: note.trim() || undefined } : c)) })),
+
+    setPrivate: (conversationId, isPrivate) =>
+      set((s) => ({
+        undoSnapshot: snapshot(),
+        cases: isPrivate ? s.cases.filter((c) => c.conversationId !== conversationId) : s.cases,
+        conversations: s.conversations.map((c) => {
+          if (c.id !== conversationId) return c;
+          if (isPrivate) {
+            if (c.intent === 'private') return c;
+            return {
+              ...c,
+              beforePrivate: { status: c.status, intent: c.intent, aiDid: c.aiDid, clientNote: c.clientNote },
+              status: 'skipped',
+              intent: 'private',
+              aiDid: i18n.t('client.privateAiDid'),
+              clientNote: i18n.t('client.private'),
+            };
+          }
+          if (c.intent !== 'private') return c;
+          // A contact that was private from the start has nothing to go back to: it becomes a new client for the owner to answer.
+          const back = c.beforePrivate ?? { status: 'needs_owner' as const, intent: 'booking' as const, clientNote: i18n.t('client.newClient') };
+          return { ...c, status: back.status, intent: back.intent, aiDid: back.aiDid, clientNote: back.clientNote, beforePrivate: undefined };
+        }),
+      })),
+
+    updateProfile: (patch) =>
+      set((s) => {
+        const p = s.business.profile;
+        const name = patch.name?.trim() || p.name;
+        // Signatures end with the business name ("Marek, Wójcik Płytki"); swap only the last occurrence so an owner surname
+        // that matches the business name stays.
+        const swap = (text: string) => {
+          const at = text.lastIndexOf(p.name);
+          return name === p.name || at < 0 ? text : text.slice(0, at) + name + text.slice(at + p.name.length);
+        };
+        // Phone and area are saved as typed (spaces included, the field is live); an emptied field clears the value.
+        const optional = (v: string | undefined, old: string | undefined) => (v === undefined ? old : v.trim() ? v : undefined);
+        return {
+          business: {
+            ...s.business,
+            profile: { ...p, name, ownerSignature: swap(p.ownerSignature), aiSignature: swap(p.aiSignature), phone: optional(patch.phone, p.phone), address: optional(patch.address, p.address) },
+          },
+        };
+      }),
+
+    // The AI reads the hours as text ("pn–pt 8–17"), so the text follows every change.
+    setWorkingHours: (hours) => set((s) => ({ business: { ...s.business, workingHours: hours, profile: { ...s.business.profile, hoursText: hoursText(hours) } } })),
+
+    saveService: (service) =>
+      set((s) => {
+        const list = s.business.profile.services;
+        const services = list.some((x) => x.id === service.id) ? list.map((x) => (x.id === service.id ? service : x)) : [...list, service];
+        return { business: { ...s.business, profile: { ...s.business.profile, services } } };
+      }),
+
+    removeService: (id) =>
+      set((s) => {
+        const list = s.business.profile.services;
+        if (list.length <= 1) return s;
+        return { business: { ...s.business, profile: { ...s.business.profile, services: list.filter((x) => x.id !== id) } } };
+      }),
+
+    setFaq: (list) => set((s) => ({ business: { ...s.business, profile: { ...s.business.profile, faq: list } } })),
+
     addEvent: (event) => {
       const s = get();
       const clash = conflicts(s.events, event.date, event);
@@ -449,7 +528,7 @@ export const useApp = create<AppState>()((set, get) => {
     startDemo: () => set({ ...seed(), clock: demo.DEMO_NOW, undoSnapshot: null, phase: 'app' }),
     startOwnBusiness: (setup, autonomy) =>
       set({
-        business: { ...clone(setup), demo: false },
+        business: { ...clone(setup), profile: { ...clone(setup.profile), hoursText: hoursText(setup.workingHours) }, demo: false },
         events: [],
         jobs: [],
         conversations: [],

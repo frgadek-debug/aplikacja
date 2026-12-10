@@ -122,6 +122,7 @@ export const conversations: Conversation[] = [
     status: 'needs_owner',
     clientNote: 'Stały klient, 2 zlecenia',
     intent: 'reschedule',
+    aiNote: 'Woli krótkie wiadomości. Taras od strony ogrodu, wejście furtką.',
     messages: [
       { author: 'client', at: at(TODAY, '06:52'), text: 'Panie Marku, czy fugowanie tarasu z piątku dałoby się przesunąć na przyszły tydzień? Wyjeżdżamy niespodziewanie.' },
     ],

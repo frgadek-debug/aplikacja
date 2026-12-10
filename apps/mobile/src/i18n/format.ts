@@ -1,4 +1,4 @@
-import { addDays, dayOfMonth, formatTime, monthOf, weekdayOf, type LocalDate, type Minutes } from '@terminai/core';
+import { addDays, dayOfMonth, formatTime, monthOf, weekdayOf, type LocalDate, type Minutes, type Weekday, type WorkingHours } from '@terminai/core';
 import type { PriceSpec } from '@terminai/agent';
 import i18n from './index';
 
@@ -95,4 +95,25 @@ export function durationLabel(minutes: number): string {
   const m = minutes % 60;
   if (!h) return i18n.t('duration.minutes', { m });
   return m ? i18n.t('duration.hoursMinutes', { h, m }) : i18n.t('duration.hours', { h });
+}
+
+const MON_FIRST: Weekday[] = [1, 2, 3, 4, 5, 6, 0];
+const clock = (m: Minutes) => formatTime(m).replace(/:00$/, '');
+
+/**
+ * Working hours as one line for the AI and the settings list: "pn–pt 8–17, so 8–13".
+ * Neighbouring days with the same hours are joined; a day with two ranges reads "8–12 i 13–17".
+ */
+export function hoursText(hours: WorkingHours): string {
+  const short = list('weekdaysShort').map((d) => d.toLowerCase());
+  const ranges = (day: Weekday) => (hours[day] ?? []).map((r) => i18n.t('dates.range', { start: clock(r.start), end: clock(r.end) })).join(i18n.t('dates.and'));
+  const groups: { from: Weekday; to: Weekday; text: string }[] = [];
+  for (const day of MON_FIRST) {
+    const text = ranges(day);
+    const last = groups[groups.length - 1];
+    if (!text) continue;
+    if (last && last.text === text && MON_FIRST.indexOf(last.to) === MON_FIRST.indexOf(day) - 1) last.to = day;
+    else groups.push({ from: day, to: day, text });
+  }
+  return groups.map((g) => `${g.from === g.to ? short[g.from] : i18n.t('dates.range', { start: short[g.from], end: short[g.to] })} ${g.text}`).join(', ');
 }

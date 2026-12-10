@@ -4,10 +4,14 @@ import { Sheet } from '../../overlay/Sheet';
 import { SheetHeader } from '../../overlay/SheetHeader';
 import { useUi, type SettingsSection } from '../../state/ui';
 import { GUTTER } from '../../theme/tokens';
+import { BusinessProfileSettings, KnowledgeEditor, PriceListEditor } from './business';
 import { BookingPageSettings, ChannelList, QuickRepliesEditor, RemindersSettings, RuleList, StyleEditor } from './sections';
 import { sectionTitle } from './SettingsHub';
 
 const BODY: Record<SettingsSection, () => React.JSX.Element> = {
+  business: BusinessProfileSettings,
+  prices: PriceListEditor,
+  knowledge: KnowledgeEditor,
   channels: ChannelList,
   booking: BookingPageSettings,
   reminders: RemindersSettings,

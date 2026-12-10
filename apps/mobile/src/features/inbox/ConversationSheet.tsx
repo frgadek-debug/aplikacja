@@ -15,6 +15,7 @@ import { Button } from '../../ui/Button';
 import { Icon } from '../../ui/Icon';
 import { Press } from '../../ui/Pressable';
 import { Text } from '../../ui/Text';
+import { ClientPanel } from './ClientPanel';
 
 export function ConversationSheet({ id, focusComposer }: { id: string; focusComposer?: boolean }) {
   const t = useTheme();
@@ -56,14 +57,17 @@ export function ConversationSheet({ id, focusComposer }: { id: string; focusComp
       onClose={close}
       labelledBy="conv-title"
       header={
-        <SheetHeader
-          titleId="conv-title"
-          iconLabel={tr('case.close')}
-          onIcon={close}
-          avatar={<Avatar initials={v.initials} channel={v.channel} />}
-          title={v.clientName}
-          sub={`${channel}, ${v.clientNote.toLowerCase()}`}
-        />
+        <View>
+          <SheetHeader
+            titleId="conv-title"
+            iconLabel={tr('case.close')}
+            onIcon={close}
+            avatar={<Avatar initials={v.initials} channel={v.channel} />}
+            title={v.clientName}
+            sub={[channel, v.clientNote.toLowerCase()].filter(Boolean).join(', ')}
+          />
+          {!isSpam && <ClientPanel key={v.id} conversation={v} />}
+        </View>
       }
       footer={
         isSpam ? undefined : (

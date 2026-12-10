@@ -27,6 +27,9 @@ Status of the decisions from the product doc (section 9.1 and 18) as of 9 Dec 20
 | Morning briefing (5.7) | Greeting with the owner's first name (from the signature) and up to three sentences from code: what waits, the rest of today, who has not confirmed (or what the AI did). No model call | Doc 5.7, 7.1 item 10 (simple version). |
 | Quick replies | The owner's own ready sentences above the reply box in every conversation, edited in Asystent | Personalisation asked for by the owner; not in the doc. |
 | Time saved | Estimate on Asystent: 4 min per AI reply, 6 more per booked time; demo uses fixed weekly numbers | Doc 7.3 item 19. Real numbers come from the AI log once the backend exists. |
+| Business knowledge | Owner edits name, phone, area, hours, price list and FAQ in Asystent; hours also go to the AI as one line ("pn–pt 8–17") | Doc 5.10 and 5.3.7: the AI quotes only from this data, so the owner has to be able to keep it current. |
+| Client notes | A note per client, passed to the agent as `notesForAi`; never shown to the client | Doc 7.2 item 10. The note is input, so validation and policy still apply to the reply. |
+| Private contacts | Owner marks a conversation private; the AI drops its case and stays quiet; undo restores the previous state | Doc 7.2 item 15 and the "skip family and friends" rule. |
 | AI level at sign-up | Only "off" or "drafts" (drafts recommended); auto-sending is unlocked later in Assistant | Doc 5.3.4 (drafts are the default) and 7.2 (trust grows step by step). |
 | AI disclosure | Added by code, not the model: full intro on the first automatic message, AI signature on every automatic one, light marking on approved drafts (owner can switch it off) | Doc 11.2 decision. |
 
