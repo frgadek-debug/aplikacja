@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { inspectionTrackRecord } from '../../data/demo';
 import { priceLabel } from '../../i18n/format';
+import { slugify } from '../../state/booking';
 import { useApp } from '../../state/store';
 import { CHANNELS, RULES, type Autonomy, type BusinessInfo, type ChannelMode, type RuleId, type StyleSettings } from '../../state/types';
 import { useUi } from '../../state/ui';
@@ -42,6 +43,10 @@ export function AssistantScreen() {
       <Inset style={{ gap: 14 }}>
         <SectionHeader title={tr('assistant.channelsTitle')} />
         <ChannelList />
+      </Inset>
+      <Inset style={{ gap: 14 }}>
+        <SectionHeader title={tr('booking.settingsTitle')} />
+        <BookingPageSettings />
       </Inset>
       <Inset style={{ gap: 14 }}>
         <SectionHeader title={tr('assistant.rulesTitle')} />
@@ -221,6 +226,49 @@ function ChannelList() {
           </View>
         );
       })}
+    </GroutList>
+  );
+}
+
+/** The public booking page (doc 5.9): on or off, instant or held for the owner, and the link. */
+function BookingPageSettings() {
+  const t = useTheme();
+  const { t: tr } = useTranslation();
+  const router = useRouter();
+  const page = useApp((s) => s.settings.bookingPage);
+  const set = useApp((s) => s.setBookingPage);
+  const name = useApp((s) => s.business.profile.name);
+  const quote = useApp((s) => s.business.profile.industry === 'trades');
+  return (
+    <GroutList>
+      <View style={styles.li}>
+        <View style={{ flex: 1 }}>
+          <Text variant="strong">{tr(quote ? 'booking.settingsOnQuote' : 'booking.settingsOn')}</Text>
+          <Text variant="small" tone="muted">
+            {tr(quote ? 'booking.settingsQuoteBody' : 'booking.settingsOnBody')}
+          </Text>
+        </View>
+        <Switch label={tr(quote ? 'booking.settingsOnQuote' : 'booking.settingsOn')} value={page.enabled} onChange={(enabled) => set({ enabled })} />
+      </View>
+      {page.enabled && !quote && (
+        <View style={styles.li}>
+          <View style={{ flex: 1 }}>
+            <Text variant="strong">{tr('booking.settingsInstant')}</Text>
+            <Text variant="small" tone="muted">
+              {tr('booking.settingsInstantBody')}
+            </Text>
+          </View>
+          <Switch label={tr('booking.settingsInstant')} value={page.instant} onChange={(instant) => set({ instant })} />
+        </View>
+      )}
+      {page.enabled && (
+        <View style={[styles.li, { flexWrap: 'wrap' }]}>
+          <Text selectable variant="strong" style={{ flex: 1, minWidth: 160, color: t.cobalt }}>
+            {tr('booking.link', { slug: slugify(name) })}
+          </Text>
+          <Button label={tr('booking.open')} onPress={() => router.push('/book')} />
+        </View>
+      )}
     </GroutList>
   );
 }

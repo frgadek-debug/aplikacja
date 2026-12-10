@@ -142,6 +142,7 @@ function Legend() {
   const t = useTheme();
   const { t: tr } = useTranslation();
   const trades = useTradesWording();
+  const bookingPage = useApp((s) => s.settings.bookingPage.enabled);
   return (
     <View style={styles.legend}>
       <View style={styles.legendItem}>
@@ -166,6 +167,14 @@ function Legend() {
           {tr('calendar.legend.hold')}
         </Text>
       </View>
+      {bookingPage && (
+        <View style={styles.legendItem}>
+          <View style={[styles.swatch, { borderWidth: 1.5, borderColor: t.chalk }]} />
+          <Text variant="caption" tone="muted" style={{ fontSize: 13.5 }}>
+            {tr('calendar.legend.request')}
+          </Text>
+        </View>
+      )}
     </View>
   );
 }

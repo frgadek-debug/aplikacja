@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { capitalize, longDay } from '../../i18n/format';
+import { slugify } from '../../state/booking';
 import { useApp } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -15,6 +16,7 @@ import { Text } from '../../ui/Text';
 import { Timeline } from '../calendar/Timeline';
 import { CaseDeck } from './CaseDeck';
 import { JobProgress } from './JobProgress';
+import { RequestList } from './RequestList';
 import { formatTime } from '@terminai/core';
 
 export function TodayScreen() {
@@ -24,6 +26,7 @@ export function TodayScreen() {
   const { width } = useWindowDimensions();
   const clock = useApp((s) => s.clock);
   const cases = useApp((s) => s.cases);
+  const requests = useApp((s) => s.requests);
   const events = useApp((s) => s.events);
   const conversations = useApp((s) => s.conversations);
   const jobs = useApp((s) => s.jobs);
@@ -35,7 +38,9 @@ export function TodayScreen() {
   const handled = conversations.filter((c) => c.aiDid);
   const replied = handled.filter((c) => c.status === 'ai_replied').length;
   const skipped = handled.length - replied;
-  const n = cases.length;
+  const received = tr(demo ? 'today.overnight' : 'today.received', { count: conversations.length });
+  const summary = handled.length ? `${received} ${tr('today.aiTally', { replied, skipped })}` : received;
+  const n = cases.length + requests.length;
   const nextToday = events.filter((e) => e.date === clock.date && e.start > clock.minutes).sort((a, b) => a.start - b.start)[0];
   const job = jobs.find((j) => j.days.includes(clock.date));
 
@@ -44,14 +49,14 @@ export function TodayScreen() {
       <Header
         kicker={capitalize(longDay(clock.date))}
         title={fresh ? tr('today.newTitle') : n ? tr('today.waiting', { count: n }) : tr('today.allDone')}
-        sub={fresh ? tr('today.newSub') : tr('today.overnight', { total: conversations.length, replied, skipped })}
+        sub={fresh ? tr('today.newSub') : summary}
       />
 
       {fresh ? (
         <FirstSteps />
-      ) : n ? (
+      ) : cases.length ? (
         <CaseDeck cases={cases} width={Math.min(width, COLUMN)} />
-      ) : (
+      ) : requests.length ? null : (
         <Inset>
           <View style={[styles.clear, { backgroundColor: t.tile, borderColor: t.grout }]}>
             <Icon name="check" size={28} color={t.cobalt} strokeWidth={2.2} />
@@ -61,6 +66,8 @@ export function TodayScreen() {
           </View>
         </Inset>
       )}
+
+      {requests.length > 0 && <RequestList requests={requests} />}
 
       <Inset style={{ gap: 14 }}>
         <SectionHeader title={tr('today.plan')} action={<LinkButton label={tr('today.wholeWeek')} onPress={() => router.navigate('/calendar')} />} />
@@ -98,7 +105,7 @@ export function TodayScreen() {
   );
 }
 
-const FIRST_STEPS = ['channels', 'calendar', 'assistant'] as const;
+const FIRST_STEPS = ['booking', 'channels', 'calendar', 'assistant'] as const;
 
 /** What a new business does first. A step that does not work yet says so instead of pretending. */
 function FirstSteps() {
@@ -106,7 +113,9 @@ function FirstSteps() {
   const { t: tr } = useTranslation();
   const router = useRouter();
   const openSheet = useUi((s) => s.openSheet);
+  const slug = useApp((s) => slugify(s.business.profile.name));
   const action: Record<(typeof FIRST_STEPS)[number], (() => void) | null> = {
+    booking: () => router.push('/book'),
     channels: null,
     calendar: () => openSheet({ type: 'newEvent', mode: 'visit' }),
     assistant: () => router.navigate('/assistant'),
@@ -131,7 +140,7 @@ function FirstSteps() {
                   {title}
                 </Text>
                 <Text variant="small" tone="muted">
-                  {tr(`today.steps.${id}.body`)}
+                  {tr(`today.steps.${id}.body`, { slug })}
                 </Text>
               </View>
               {onPress ? (

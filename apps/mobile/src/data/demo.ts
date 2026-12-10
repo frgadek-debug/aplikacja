@@ -263,6 +263,7 @@ export const settings: Settings = {
   style: { form: 'formal', length: 'normal', emoji: 'never' },
   draftDisclosure: true,
   trustAsked: false,
+  bookingPage: { enabled: true, instant: false },
 };
 
 /** Price list and knowledge base the AI may quote from (doc 5.3.7: prices only from here). */

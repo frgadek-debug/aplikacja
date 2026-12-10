@@ -4,7 +4,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { fonts, radius } from '../theme/tokens';
 import { Text } from './Text';
 
-/** A labelled single-line text field, tall enough for a gloved thumb. */
+/** A labelled text field, tall enough for a gloved thumb. Multiline fields get room for a few lines. */
 export function Field({ label, hint, ...input }: { label: string; hint?: string } & Omit<TextInputProps, 'style'>) {
   const t = useTheme();
   const [focused, setFocused] = useState(false);
@@ -26,14 +26,7 @@ export function Field({ label, hint, ...input }: { label: string; hint?: string 
           setFocused(false);
           input.onBlur?.(e);
         }}
-        style={[
-          styles.input,
-          {
-            backgroundColor: t.tile,
-            color: t.ink,
-            borderColor: focused ? t.cobalt : t.grout,
-          },
-        ]}
+        style={[styles.input, input.multiline && styles.multiline, { backgroundColor: t.tile, color: t.ink, borderColor: focused ? t.cobalt : t.grout }]}
       />
       {hint ? (
         <Text variant="small" tone="muted">
@@ -56,4 +49,5 @@ const styles = StyleSheet.create({
     // On the web the cobalt border is the focus ring; React Native's types do not know "none".
     ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null),
   },
+  multiline: { minHeight: 112, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
 });

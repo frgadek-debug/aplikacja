@@ -1,10 +1,13 @@
 import { create } from 'zustand';
-import type { Slot } from '@terminai/core';
+import type { LocalDate, Minutes, Slot } from '@terminai/core';
+import i18n from '../i18n';
 import * as demo from '../data/demo';
 import { slotPhrase } from '../i18n/format';
 import type { BusinessSetup } from '@terminai/templates';
 import type {
   Autonomy,
+  BookingPageSettings,
+  BookingRequest,
   BusinessInfo,
   CalendarEvent,
   ChannelMode,
@@ -12,11 +15,12 @@ import type {
   Conversation,
   Job,
   PendingCase,
+  QuoteTiming,
   RuleId,
   Settings,
   StyleSettings,
 } from './types';
-import { conflicts } from './booking';
+import { conflicts, publicStartTimes, visitEvent } from './booking';
 import { wallClock, type Clock } from './scheduling';
 
 /** Everything that an undo restores. */
@@ -26,7 +30,27 @@ interface Data {
   jobs: Job[];
   conversations: Conversation[];
   cases: PendingCase[];
+  /** Requests from the public booking page waiting for the owner. */
+  requests: BookingRequest[];
   settings: Settings;
+}
+
+export interface BookingInput {
+  serviceId: string;
+  date: LocalDate;
+  start: Minutes;
+  clientName: string;
+  contact: string;
+  note: string;
+}
+
+export interface QuoteInput {
+  serviceId?: string;
+  description: string;
+  address: string;
+  when: QuoteTiming;
+  clientName: string;
+  contact: string;
 }
 
 interface AppState extends Data {
@@ -41,6 +65,15 @@ interface AppState extends Data {
   approveCase(caseId: string, slot: Slot): void;
   rejectCase(caseId: string, reason: string): void;
   sendOwnerMessage(conversationId: string, text: string): void;
+  /** A client books on the public page: held for the owner, or booked straight away if the owner allows it. */
+  submitBooking(input: BookingInput): 'requested' | 'booked' | 'taken' | 'closed';
+  /** A client asks for a quote on the public page (trades). */
+  submitQuote(input: QuoteInput): 'sent' | 'closed';
+  /** The owner confirms a held time: it becomes a visit and the client gets a confirmation. */
+  confirmRequest(id: string): void;
+  /** The owner wants another time: the hold is released and the conversation stays open. */
+  releaseRequest(id: string): void;
+  setBookingPage(patch: Partial<BookingPageSettings>): void;
   /** Adds a visit or blocked time the owner entered. Returns the entries it would clash with; nothing is added then. */
   addEvent(event: CalendarEvent): CalendarEvent[];
   undo(): boolean;
@@ -70,6 +103,7 @@ function seed(): Data {
     jobs: demo.jobs,
     conversations: demo.conversations,
     cases: demo.cases,
+    requests: [],
     settings: demo.settings,
   });
 }
@@ -91,6 +125,7 @@ export function settingsForNewBusiness(setup: BusinessSetup, autonomy: Autonomy)
     draftDisclosure: true,
     // No history yet, so there is nothing to base the trust question on.
     trustAsked: true,
+    bookingPage: { enabled: true, instant: false },
   };
 }
 
@@ -105,10 +140,35 @@ export function draftText(c: PendingCase, slot: Slot | undefined, draftDisclosur
   return c.draftTemplate.replace('{{slot}}', when).replace('{{signature}}', signature);
 }
 
+const initialsOf = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? '')
+    .join('') || '?';
+
+let webSeq = 0;
+
+/** A conversation started on the public booking page (channel "web_form"). */
+function webConversation(name: string, contact: string, intent: Conversation['intent'], status: Conversation['status'], messages: Conversation['messages']): Conversation {
+  return {
+    id: `web-${Date.now().toString(36)}-${(webSeq++).toString(36)}`,
+    clientName: name.trim(),
+    initials: initialsOf(name),
+    channel: 'web_form',
+    clientNote: i18n.t('booking.clientNote', { contact: contact.trim() }),
+    status,
+    intent,
+    visits: 0,
+    messages,
+  };
+}
+
 export const useApp = create<AppState>()((set, get) => {
   const snapshot = (): Data => {
-    const { business, events, jobs, conversations, cases, settings } = get();
-    return clone({ business, events, jobs, conversations, cases, settings });
+    const { business, events, jobs, conversations, cases, requests, settings } = get();
+    return clone({ business, events, jobs, conversations, cases, requests, settings });
   };
 
   const updateCase = (id: string, patch: Partial<PendingCase>) =>
@@ -167,6 +227,8 @@ export const useApp = create<AppState>()((set, get) => {
       set({
         undoSnapshot: snapshot(),
         cases: s.cases.filter((c) => c.conversationId !== conversationId),
+        // Answering a quote request settles it; a held time still waits for "confirm" or "another time".
+        requests: s.requests.filter((r) => r.kind !== 'quote' || r.conversationId !== conversationId),
         conversations: s.conversations.map((v) =>
           v.id === conversationId
             ? { ...v, status: 'owner_replied', messages: [...v.messages, { author: 'owner', text, at: { date: s.clock.date, minutes: s.clock.minutes } }] }
@@ -174,6 +236,103 @@ export const useApp = create<AppState>()((set, get) => {
         ),
       });
     },
+
+    submitBooking: (input) => {
+      const s = get();
+      const service = s.business.profile.services.find((x) => x.id === input.serviceId);
+      if (!s.settings.bookingPage.enabled || !service) return 'closed';
+      if (!publicStartTimes(input.date, service, s.events, s.business, s.settings, s.clock).includes(input.start)) return 'taken';
+      const instant = s.settings.bookingPage.instant;
+      const at = { date: s.clock.date, minutes: s.clock.minutes };
+      const when = slotPhrase(input.date, input.start);
+      const visit = visitEvent({ date: input.date, start: input.start, service, clientName: input.clientName, phone: input.contact, phoneLabel: '' });
+      const event: CalendarEvent = instant ? visit : { ...visit, kind: 'hold', holdNote: 'request' };
+      const note = input.note.trim() ? i18n.t('booking.noteLine', { note: input.note.trim() }) : '';
+      const conversation = webConversation(input.clientName, input.contact, 'booking', instant ? 'ai_replied' : 'needs_owner', [
+        { author: 'client', text: i18n.t(instant ? 'booking.clientMessageInstant' : 'booking.clientMessage', { service: service.name, when }) + note, at },
+        ...(instant
+          ? [{ author: 'ai' as const, text: `${i18n.t('booking.instantConfirmation', { service: service.name, when })}\n\n${s.business.profile.aiSignature}`, at }]
+          : []),
+      ]);
+      if (instant) conversation.aiDid = i18n.t('booking.aiDidInstant');
+      const request: BookingRequest = {
+        id: `req-${conversation.id}`,
+        kind: 'booking',
+        conversationId: conversation.id,
+        clientName: input.clientName.trim(),
+        contact: input.contact.trim(),
+        serviceName: service.name,
+        eventId: event.id,
+        date: input.date,
+        start: input.start,
+      };
+      // A client's booking is not the owner's action, so it cannot be undone from the owner's toast.
+      set({
+        undoSnapshot: null,
+        events: [...s.events, event],
+        conversations: [conversation, ...s.conversations],
+        requests: instant ? s.requests : [...s.requests, request],
+      });
+      return instant ? 'booked' : 'requested';
+    },
+
+    submitQuote: (input) => {
+      const s = get();
+      if (!s.settings.bookingPage.enabled) return 'closed';
+      const service = s.business.profile.services.find((x) => x.id === input.serviceId);
+      const at = { date: s.clock.date, minutes: s.clock.minutes };
+      const text = i18n.t('booking.clientQuote', {
+        service: service ? ` (${service.name})` : '',
+        description: input.description.trim(),
+        address: input.address.trim() || '–',
+        when: i18n.t(`booking.timings.${input.when}`).toLocaleLowerCase('pl'),
+      });
+      const conversation = webConversation(input.clientName, input.contact, 'quote_request', 'needs_owner', [{ author: 'client', text, at }]);
+      const request: BookingRequest = {
+        id: `req-${conversation.id}`,
+        kind: 'quote',
+        conversationId: conversation.id,
+        clientName: input.clientName.trim(),
+        contact: input.contact.trim(),
+        serviceName: service?.name ?? '',
+        description: input.description.trim(),
+        address: input.address.trim(),
+        when: input.when,
+      };
+      set({ undoSnapshot: null, conversations: [conversation, ...s.conversations], requests: [...s.requests, request] });
+      return 'sent';
+    },
+
+    confirmRequest: (id) => {
+      const s = get();
+      const r = s.requests.find((x) => x.id === id);
+      if (!r || r.kind !== 'booking' || !r.date || r.start === undefined) return;
+      const when = slotPhrase(r.date, r.start);
+      const text = `${i18n.t('booking.confirmation', { service: r.serviceName, when })}\n\n${s.business.profile.ownerSignature}`;
+      set({
+        undoSnapshot: snapshot(),
+        events: s.events.map((e) => (e.id === r.eventId ? { ...e, kind: 'visit', holdNote: undefined } : e)),
+        requests: s.requests.filter((x) => x.id !== id),
+        conversations: s.conversations.map((v) =>
+          v.id === r.conversationId
+            ? { ...v, status: 'owner_replied', messages: [...v.messages, { author: 'owner', text, at: { date: s.clock.date, minutes: s.clock.minutes } }] }
+            : v,
+        ),
+      });
+    },
+
+    releaseRequest: (id) => {
+      const s = get();
+      const r = s.requests.find((x) => x.id === id);
+      if (!r) return;
+      set({
+        undoSnapshot: snapshot(),
+        events: s.events.filter((e) => e.id !== r.eventId),
+        requests: s.requests.filter((x) => x.id !== id),
+      });
+    },
+
+    setBookingPage: (patch) => set((s) => ({ settings: { ...s.settings, bookingPage: { ...s.settings.bookingPage, ...patch } } })),
 
     addEvent: (event) => {
       const s = get();
@@ -212,6 +371,7 @@ export const useApp = create<AppState>()((set, get) => {
         jobs: [],
         conversations: [],
         cases: [],
+        requests: [],
         settings: settingsForNewBusiness(setup, autonomy),
         clock: wallClock(),
         undoSnapshot: null,
