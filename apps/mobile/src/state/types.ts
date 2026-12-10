@@ -23,7 +23,7 @@ export interface CalendarEvent {
   /** Owner is busy, but short visits can still be booked (e.g. drying day). */
   transparent?: boolean;
   /** For holds: why it is tentative. */
-  holdNote?: 'awaiting_client' | 'moved';
+  holdNote?: 'awaiting_client' | 'moved' | 'request';
   tag?: string;
 }
 
@@ -36,7 +36,7 @@ export interface Job {
   nextStep?: string;
 }
 
-export type Intent = 'quote_request' | 'reschedule' | 'complaint' | 'price_question' | 'confirmation' | 'spam' | 'private';
+export type Intent = 'booking' | 'quote_request' | 'reschedule' | 'complaint' | 'price_question' | 'confirmation' | 'spam' | 'private';
 export type ConversationStatus = 'needs_owner' | 'ai_replied' | 'owner_replied' | 'skipped';
 
 export interface Message {
@@ -91,6 +91,37 @@ export interface PendingCase {
   editedText: string | null;
 }
 
+/**
+ * Something a client sent through the public booking page (doc 5.9) that waits for the owner:
+ * a time to confirm (held in the calendar meanwhile) or, for trades, a request for a quote.
+ */
+export interface BookingRequest {
+  id: string;
+  kind: 'booking' | 'quote';
+  conversationId: string;
+  clientName: string;
+  /** Phone or e-mail, as the client typed it. */
+  contact: string;
+  serviceName: string;
+  /** For bookings: the held time. */
+  eventId?: string;
+  date?: LocalDate;
+  start?: Minutes;
+  /** For quotes: what the client wrote, where, and when it would suit them. */
+  description?: string;
+  address?: string;
+  when?: QuoteTiming;
+}
+
+export const QUOTE_TIMINGS = ['asap', 'this_week', 'next_week', 'flexible'] as const;
+export type QuoteTiming = (typeof QUOTE_TIMINGS)[number];
+
+export interface BookingPageSettings {
+  enabled: boolean;
+  /** Book straight into the calendar, or hold the time and ask the owner (the safer default). */
+  instant: boolean;
+}
+
 export type Autonomy = 0 | 1 | 2 | 3;
 export type ChannelMode = 'inherit' | Autonomy;
 
@@ -118,6 +149,7 @@ export interface Settings {
   /** Light AI marking on drafts the owner approves (doc 11.2: on by default, owner may turn it off). */
   draftDisclosure: boolean;
   trustAsked: boolean;
+  bookingPage: BookingPageSettings;
 }
 
 export interface Place {

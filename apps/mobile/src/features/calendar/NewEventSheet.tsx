@@ -1,8 +1,8 @@
-import { addDays, dayOfMonth, formatTime, weekdayOf, type Interval, type LocalDate, type Minutes } from '@terminai/core';
+import { addDays, formatTime, weekdayOf, type Interval, type LocalDate, type Minutes } from '@terminai/core';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { durationLabel, shortDay, weekdayShort } from '../../i18n/format';
+import { durationLabel, shortDay } from '../../i18n/format';
 import { Sheet } from '../../overlay/Sheet';
 import { SheetHeader } from '../../overlay/SheetHeader';
 import { blockEvent, conflicts, startTimes, suggestBlock, visitEvent, WHOLE_DAY } from '../../state/booking';
@@ -14,6 +14,7 @@ import { useTheme } from '../../theme/ThemeProvider';
 import { fonts, GUTTER, radius } from '../../theme/tokens';
 import { Button } from '../../ui/Button';
 import { Chip, Switch } from '../../ui/Controls';
+import { DayStrip } from '../../ui/DayStrip';
 import { Field } from '../../ui/Field';
 import { GroutList } from '../../ui/Grout';
 import { Icon } from '../../ui/Icon';
@@ -109,7 +110,7 @@ function VisitForm({ onClose, titleId }: { onClose: () => void; titleId: string 
         </Section>
 
         <Section title={tr('newEvent.day')}>
-          <DayStrip value={date} onChange={setDate} />
+          <Days value={date} onChange={setDate} />
         </Section>
 
         <Section title={tr('newEvent.time')}>
@@ -220,7 +221,7 @@ function BlockForm({ onClose, titleId, label }: { onClose: () => void; titleId: 
     >
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
         <Section title={tr('newEvent.day')}>
-          <DayStrip value={date} onChange={pickDay} />
+          <Days value={date} onChange={pickDay} />
         </Section>
         <GroutList>
           <View style={styles.switchRow}>
@@ -280,43 +281,16 @@ function Problem({ text }: { text: string | null }) {
   );
 }
 
-/** The next three weeks as a row of tiles; days off are marked but can still be picked. */
-function DayStrip({ value, onChange }: { value: LocalDate; onChange: (d: LocalDate) => void }) {
-  const t = useTheme();
+/** The next three weeks; days off are marked but can still be picked. */
+function Days({ value, onChange }: { value: LocalDate; onChange: (d: LocalDate) => void }) {
   const { t: tr } = useTranslation();
   const clock = useApp((s) => s.clock);
   const business = useApp((s) => s.business);
-  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(clock.date, i));
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip} style={{ marginHorizontal: -GUTTER }} accessibilityRole="radiogroup">
-      {days.map((d) => {
-        const on = d === value;
-        const off = isDayOff(business, d);
-        return (
-          <Press
-            key={d}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: on }}
-            accessibilityLabel={`${shortDay(d)}${off ? `, ${tr('newEvent.dayOff')}` : ''}`}
-            onPress={() => onChange(d)}
-            style={[styles.day, on ? { backgroundColor: t.ink, borderColor: t.ink } : { backgroundColor: off ? t.tile2 : t.tile, borderColor: t.grout }]}
-          >
-            <Text variant="caption" style={{ color: on ? t.ground : t.muted, fontFamily: fonts.medium }}>
-              {weekdayShort(d)}
-            </Text>
-            <Text tabular style={{ fontFamily: fonts.semibold, fontSize: 19, color: on ? t.ground : off ? t.muted : t.ink }}>
-              {dayOfMonth(d)}
-            </Text>
-            {off && (
-              <Text variant="caption" style={{ fontSize: 11, color: on ? t.ground : t.muted }}>
-                {tr('newEvent.dayOff')}
-              </Text>
-            )}
-          </Press>
-        );
-      })}
-    </ScrollView>
-  );
+  const days = Array.from({ length: DAYS_AHEAD }, (_, i) => addDays(clock.date, i)).map((date) => {
+    const off = isDayOff(business, date);
+    return { date, muted: off, note: off ? tr('newEvent.dayOff') : undefined };
+  });
+  return <DayStrip days={days} value={value} onChange={onChange} />;
 }
 
 const styles = StyleSheet.create({
@@ -325,6 +299,4 @@ const styles = StyleSheet.create({
   timeChip: { minWidth: 76, minHeight: 48, borderRadius: radius.sm, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 8, paddingHorizontal: 14 },
   problem: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  strip: { paddingHorizontal: GUTTER, gap: 6 },
-  day: { width: 58, minHeight: 72, borderRadius: radius.md, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', gap: 1 },
 });

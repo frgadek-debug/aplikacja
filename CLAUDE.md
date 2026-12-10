@@ -26,7 +26,7 @@ MVP phases, section 18 = open decisions. If a change contradicts it, say so befo
 ```
 apps/mobile        Expo SDK 58 + Expo Router app (Android, iOS later, web panel)
   src/app          routes only (thin files)
-  src/features     screens and feature components (setup, today, inbox, calendar, assistant, cases)
+  src/features     screens and feature components (setup, today, inbox, calendar, assistant, cases, booking)
   src/overlay      sheet, toast, tab bar, FAB
   src/ui           primitives (Text, Button, Icon, GroutList, controls)
   src/theme        design tokens (tile/grout palette, Geologica cuts)

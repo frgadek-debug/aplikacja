@@ -2,10 +2,10 @@
  * Entries the owner adds by hand: visits and blocked time. Free times come from the availability
  * engine; overlaps are refused here as the database refuses them (appointments_no_overlap).
  */
-import { freeIntervalsForDay, overlaps, type Interval, type LocalDate, type Minutes, type Weekday, type WorkingHours } from '@terminai/core';
+import { daysBetween, freeIntervalsForDay, overlaps, type Interval, type LocalDate, type Minutes, type Weekday, type WorkingHours } from '@terminai/core';
 import type { AgentService } from '@terminai/agent';
 import { HOLIDAYS, toBusy, type Clock } from './scheduling';
-import type { BusinessInfo, CalendarEvent } from './types';
+import type { BusinessInfo, CalendarEvent, Settings } from './types';
 
 /** Start times are offered on the half hour, plus the first minute of each free gap. */
 const GRID = 30;
@@ -33,13 +33,57 @@ export function startTimes(
     now: clock,
     service: { durationMin, onSite: false },
   });
-  const earliest = date === clock.date ? ceilTo(clock.minutes, 15) : 0;
+  return gridTimes(free, date === clock.date ? ceilTo(clock.minutes, 15) : 0, durationMin);
+}
+
+/** Half hours inside the free gaps, plus the first minute of each gap. */
+function gridTimes(free: Interval[], earliest: Minutes, durationMin: Minutes): Minutes[] {
   const times: Minutes[] = [];
   for (const gap of free) {
     const first = Math.max(gap.start, earliest);
     for (let s = first; s + durationMin <= gap.end; s = s === first ? ceilTo(first + 1, GRID) : s + GRID) times.push(s);
   }
   return times;
+}
+
+/**
+ * Times a client may pick on the public booking page. Stricter than the owner's own entry: the
+ * business's lead time, how far ahead it books, time windows and daily limits for the service's
+ * tag (e.g. inspections after 15:00, two a day), and no holidays.
+ */
+export function publicStartTimes(date: LocalDate, service: AgentService, events: CalendarEvent[], business: BusinessInfo, settings: Settings, clock: Clock): Minutes[] {
+  const ahead = daysBetween(clock.date, date);
+  if (ahead < 0 || ahead > business.booking.maxDaysAhead) return [];
+  const leadEnd = clock.minutes + business.booking.minLeadMin;
+  const leadDays = Math.floor(leadEnd / (24 * 60));
+  if (ahead < leadDays) return [];
+  const tag = service.tag;
+  const limit = tag ? business.booking.maxPerDayByTag[tag] : undefined;
+  if (limit !== undefined && events.filter((e) => e.date === date && e.tag === tag).length >= limit) return [];
+  const windowsOff = tag === 'inspection' && !settings.rules.inspection_windows;
+  const windows = tag && !windowsOff ? business.booking.windowsByTag[tag] : undefined;
+  const free = freeIntervalsForDay(date, {
+    workingHours: business.workingHours,
+    holidays: HOLIDAYS,
+    busy: events.map((e) => toBusy(e, clock)),
+    now: clock,
+    service: { durationMin: service.durationMin, onSite: service.onSite },
+    rules: { windows },
+  });
+  const earliest = ahead === leadDays ? ceilTo(leadEnd % (24 * 60), 15) : 0;
+  return gridTimes(free, earliest, service.durationMin);
+}
+
+/** "Studio Ola" → "studio-ola", for the public link. */
+export function slugify(name: string): string {
+  const slug = name
+    .toLowerCase()
+    .replace(/ł/g, 'l')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || 'firma';
 }
 
 /** Entries that would clash with a new one: anything that blocks time, holds included. */
@@ -82,7 +126,7 @@ export interface VisitInput {
 }
 
 export function visitEvent(v: VisitInput): CalendarEvent {
-  const detail = [v.clientName.trim(), v.phone?.trim() && `${v.phoneLabel} ${v.phone.trim()}`, v.address?.trim()].filter(Boolean).join(', ');
+  const detail = [v.clientName.trim(), v.phone?.trim() && [v.phoneLabel, v.phone.trim()].filter(Boolean).join(' '), v.address?.trim()].filter(Boolean).join(', ');
   return {
     id: newId('visit'),
     date: v.date,

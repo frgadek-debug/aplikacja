@@ -119,13 +119,15 @@ function EventTile({ e }: { e: CalendarEvent }) {
   const { t: tr } = useTranslation();
   const hold = e.kind === 'hold';
   const block = e.kind === 'block';
+  // A client's request from the booking page needs the owner: chalk-line orange, not cobalt.
+  const request = hold && e.holdNote === 'request';
   return (
     <View
       accessibilityLabel={`${formatTime(e.start)}–${formatTime(e.end)}: ${e.title}, ${e.detail}`}
       style={[
         styles.ev,
         hold
-          ? { backgroundColor: 'transparent', borderColor: t.cobalt, borderWidth: 1.5 }
+          ? { backgroundColor: 'transparent', borderColor: request ? t.chalk : t.cobalt, borderWidth: 1.5 }
           : block
             ? { backgroundColor: t.tile2, borderColor: 'transparent' }
             : { backgroundColor: t.tile, borderColor: t.grout },
@@ -139,8 +141,8 @@ function EventTile({ e }: { e: CalendarEvent }) {
         {e.detail}
       </Text>
       {hold && (
-        <Text variant="label" tone="cobalt" style={{ marginTop: 6, fontSize: 13.5 }}>
-          {tr(e.holdNote === 'moved' ? 'timeline.movedNote' : 'timeline.holdNote')}
+        <Text variant="label" tone={request ? 'chalk' : 'cobalt'} style={{ marginTop: 6, fontSize: 13.5 }}>
+          {tr(request ? 'timeline.requestNote' : e.holdNote === 'moved' ? 'timeline.movedNote' : 'timeline.holdNote')}
         </Text>
       )}
     </View>

@@ -64,7 +64,7 @@ export function ConversationSheet({ id, focusComposer }: { id: string; focusComp
             <TextInput
               ref={input}
               accessibilityLabel={tr('conversation.yourReply')}
-              placeholder={tr('conversation.placeholder', { channel })}
+              placeholder={v.channel === 'web_form' ? tr('conversation.placeholderForm') : tr('conversation.placeholder', { channel })}
               placeholderTextColor={t.muted}
               value={draft}
               onChangeText={setDraft}
