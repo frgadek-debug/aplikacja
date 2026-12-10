@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import type { LocalDate, Minutes, Slot } from '@terminai/core';
 import i18n from '../i18n';
 import * as demo from '../data/demo';
-import { slotPhrase } from '../i18n/format';
+import { atSlot, slotPhrase } from '../i18n/format';
 import type { BusinessSetup } from '@terminai/templates';
 import type {
   Autonomy,
@@ -13,14 +13,19 @@ import type {
   ChannelMode,
   ChannelType,
   Conversation,
+  EventClient,
   Job,
+  Message,
   PendingCase,
   QuoteTiming,
+  ReminderSettings,
   RuleId,
   Settings,
   StyleSettings,
 } from './types';
 import { conflicts, publicStartTimes, visitEvent } from './booking';
+import { affectedBy, dayOffBlock, movedHold, planDayOff } from './dayOff';
+import { reminderText } from './reminders';
 import { wallClock, type Clock } from './scheduling';
 
 /** Everything that an undo restores. */
@@ -74,6 +79,14 @@ interface AppState extends Data {
   /** The owner wants another time: the hold is released and the conversation stays open. */
   releaseRequest(id: string): void;
   setBookingPage(patch: Partial<BookingPageSettings>): void;
+  /** Sends the second reminder to a client who has not confirmed. */
+  remindAgain(eventId: string): void;
+  /** The owner heard back (e.g. by phone): the entry counts as confirmed. */
+  markConfirmed(eventId: string): void;
+  /** Cancels the rest of a day: apologies with two new times each, held until the clients answer. Returns how many clients got a message. */
+  takeDayOff(date: LocalDate): number;
+  setReminders(patch: Partial<ReminderSettings>): void;
+  setQuickReplies(list: string[]): void;
   /** Adds a visit or blocked time the owner entered. Returns the entries it would clash with; nothing is added then. */
   addEvent(event: CalendarEvent): CalendarEvent[];
   undo(): boolean;
@@ -126,6 +139,8 @@ export function settingsForNewBusiness(setup: BusinessSetup, autonomy: Autonomy)
     // No history yet, so there is nothing to base the trust question on.
     trustAsked: true,
     bookingPage: { enabled: true, instant: false },
+    reminders: { dayBefore: true, twoHours: false, afterVisit: true, reviewLink: '' },
+    quickReplies: (['busy', 'details', 'thanks'] as const).map((k) => i18n.t(`quickReplies.defaults.${k}`)),
   };
 }
 
@@ -135,7 +150,7 @@ export function settingsForNewBusiness(setup: BusinessSetup, autonomy: Autonomy)
  */
 export function draftText(c: PendingCase, slot: Slot | undefined, draftDisclosure = true, business: BusinessInfo = demo.demoBusiness()): string {
   if (c.editedText !== null) return c.editedText;
-  const when = slot ? slotPhrase(slot.date, slot.start) : '…';
+  const when = slot ? atSlot(slot.date, slot.start) : '…';
   const signature = draftDisclosure ? business.profile.aiSignature : business.profile.ownerSignature;
   return c.draftTemplate.replace('{{slot}}', when).replace('{{signature}}', signature);
 }
@@ -163,6 +178,28 @@ function webConversation(name: string, contact: string, intent: Conversation['in
     visits: 0,
     messages,
   };
+}
+
+/**
+ * Adds a message to the client's conversation, or starts an SMS conversation when the entry has none
+ * (e.g. a client the owner typed in by hand). Returns the conversations and the conversation id.
+ */
+function messageClient(
+  conversations: Conversation[],
+  client: EventClient,
+  message: Message,
+  status: Conversation['status'],
+  intent: Conversation['intent'],
+  newId: string,
+): { conversations: Conversation[]; id: string } {
+  if (client.conversationId && conversations.some((c) => c.id === client.conversationId)) {
+    return {
+      id: client.conversationId,
+      conversations: conversations.map((c) => (c.id === client.conversationId ? { ...c, status, messages: [...c.messages, message] } : c)),
+    };
+  }
+  const started: Conversation = { id: newId, clientName: client.name, initials: initialsOf(client.name), channel: 'sms', clientNote: '', status, intent, visits: 0, messages: [message] };
+  return { id: newId, conversations: [started, ...conversations] };
 }
 
 export const useApp = create<AppState>()((set, get) => {
@@ -333,6 +370,52 @@ export const useApp = create<AppState>()((set, get) => {
     },
 
     setBookingPage: (patch) => set((s) => ({ settings: { ...s.settings, bookingPage: { ...s.settings.bookingPage, ...patch } } })),
+
+    remindAgain: (eventId) => {
+      const s = get();
+      const e = s.events.find((x) => x.id === eventId);
+      if (!e?.client) return;
+      const at = { date: s.clock.date, minutes: s.clock.minutes };
+      const sent = messageClient(s.conversations, e.client, { author: 'ai', text: reminderText(e, s.business, true), at }, 'ai_replied', 'confirmation', `rem-${e.id}`);
+      set({
+        undoSnapshot: snapshot(),
+        conversations: sent.conversations,
+        events: s.events.map((x) => (x.id === eventId ? { ...x, reminder: 'resent', client: { ...e.client!, conversationId: sent.id } } : x)),
+      });
+    },
+
+    markConfirmed: (eventId) =>
+      set((s) => ({ undoSnapshot: snapshot(), events: s.events.map((x) => (x.id === eventId ? { ...x, reminder: 'confirmed' } : x)) })),
+
+    takeDayOff: (date) => {
+      const s = get();
+      const plan = planDayOff(date, s.events, s.business, s.settings, s.clock);
+      if (!plan.length) return 0;
+      const undoSnapshot = snapshot();
+      const affected = affectedBy(date, s.events, s.clock);
+      const gone = new Set(affected.map((e) => e.id));
+      const signature = s.settings.draftDisclosure ? s.business.profile.aiSignature : s.business.profile.ownerSignature;
+      const at = { date: s.clock.date, minutes: s.clock.minutes };
+      let conversations = s.conversations;
+      const holds: CalendarEvent[] = [];
+      for (const item of plan) {
+        const client = item.event.client!;
+        const sent = messageClient(conversations, client, { author: 'owner', text: `${item.text}\n\n${signature}`, at }, 'owner_replied', 'reschedule', `off-${item.event.id}`);
+        conversations = sent.conversations;
+        holds.push(...item.slots.map((slot, i) => ({ ...movedHold(item.event, slot, i), client: { ...client, conversationId: sent.id } })));
+      }
+      set({
+        undoSnapshot,
+        conversations,
+        events: [...s.events.filter((e) => !gone.has(e.id)), dayOffBlock(date, affected, s.business), ...holds],
+        // The job's day is gone; the new day is added once the client picks a time.
+        jobs: s.jobs.map((j) => (affected.some((e) => e.jobId === j.id) ? { ...j, days: j.days.filter((d) => d !== date) } : j)),
+      });
+      return plan.length;
+    },
+
+    setReminders: (patch) => set((s) => ({ settings: { ...s.settings, reminders: { ...s.settings.reminders, ...patch } } })),
+    setQuickReplies: (list) => set((s) => ({ settings: { ...s.settings, quickReplies: list } })),
 
     addEvent: (event) => {
       const s = get();

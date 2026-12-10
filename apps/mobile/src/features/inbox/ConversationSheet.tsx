@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
+import { Platform, ScrollView, StyleSheet, TextInput, View, type ScrollViewInstance, type TextInputInstance } from 'react-native';
 import { stampLong } from '../../i18n/format';
 import { Sheet } from '../../overlay/Sheet';
 import { SheetHeader } from '../../overlay/SheetHeader';
@@ -26,12 +26,19 @@ export function ConversationSheet({ id, focusComposer }: { id: string; focusComp
   const close = useUi((s) => s.closeSheet);
   const openSheet = useUi((s) => s.openSheet);
   const toast = useUi((s) => s.showToast);
+  const quickReplies = useApp((s) => s.settings.quickReplies);
   const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
   const input = useRef<TextInputInstance>(null);
   const scroll = useRef<ScrollViewInstance>(null);
   if (!v) return null;
   const channel = tr(`channels.${v.channel}`);
   const isSpam = v.intent === 'spam';
+
+  const insert = (text: string) => {
+    setDraft((d) => (d.trim() ? `${d.trimEnd()} ${text}` : text));
+    input.current?.focus();
+  };
 
   const submit = () => {
     const text = draft.trim();
@@ -60,21 +67,42 @@ export function ConversationSheet({ id, focusComposer }: { id: string; focusComp
       }
       footer={
         isSpam ? undefined : (
-          <View style={styles.composer}>
-            <TextInput
-              ref={input}
-              accessibilityLabel={tr('conversation.yourReply')}
-              placeholder={v.channel === 'web_form' ? tr('conversation.placeholderForm') : tr('conversation.placeholder', { channel })}
-              placeholderTextColor={t.muted}
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              autoFocus={focusComposer}
-              style={[styles.input, { borderColor: t.grout, color: t.ink, backgroundColor: t.tile }]}
-            />
-            <Press accessibilityRole="button" accessibilityLabel={tr('conversation.send')} onPress={submit} style={[styles.send, { backgroundColor: t.cobalt }]}>
-              <Icon name="send" size={20} color={t.cobaltInk} strokeWidth={2} />
-            </Press>
+          <View style={{ gap: 10 }}>
+            {quickReplies.length > 0 && (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" accessibilityLabel={tr('quickReplies.listA11y')} contentContainerStyle={styles.quick}>
+                {quickReplies.map((text) => (
+                  <Press
+                    key={text}
+                    accessibilityRole="button"
+                    accessibilityLabel={tr('quickReplies.use', { text })}
+                    onPress={() => insert(text)}
+                    style={[styles.quickChip, { backgroundColor: t.tile, borderColor: t.grout }]}
+                  >
+                    <Text variant="small" numberOfLines={1} style={{ color: t.ink }}>
+                      {text}
+                    </Text>
+                  </Press>
+                ))}
+              </ScrollView>
+            )}
+            <View style={styles.composer}>
+              <TextInput
+                ref={input}
+                accessibilityLabel={tr('conversation.yourReply')}
+                placeholder={v.channel === 'web_form' ? tr('conversation.placeholderForm') : tr('conversation.placeholder', { channel })}
+                placeholderTextColor={t.muted}
+                value={draft}
+                onChangeText={setDraft}
+                multiline
+                autoFocus={focusComposer}
+                onFocus={() => setFocused(true)}
+                onBlur={() => setFocused(false)}
+                style={[styles.input, { borderColor: focused ? t.cobalt : t.grout, color: t.ink, backgroundColor: t.tile }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+              />
+              <Press accessibilityRole="button" accessibilityLabel={tr('conversation.send')} onPress={submit} style={[styles.send, { backgroundColor: t.cobalt }]}>
+                <Icon name="send" size={20} color={t.cobaltInk} strokeWidth={2} />
+              </Press>
+            </View>
           </View>
         )
       }
@@ -108,6 +136,8 @@ const styles = StyleSheet.create({
   body: { paddingTop: 6, paddingHorizontal: 18, paddingBottom: 24, gap: 10 },
   note: { marginTop: 10, paddingLeft: 14, borderLeftWidth: 3 },
   composer: { flexDirection: 'row', gap: 8, alignItems: 'flex-end' },
+  quick: { gap: 8, paddingRight: 8 },
+  quickChip: { minHeight: 48, maxWidth: 260, borderRadius: 24, borderWidth: 1, paddingHorizontal: 16, justifyContent: 'center' },
   input: { flex: 1, minHeight: 48, maxHeight: 140, borderWidth: 1.5, borderRadius: 24, paddingHorizontal: 16, paddingTop: 13, paddingBottom: 12, fontSize: 15.5, fontFamily: fonts.regular },
   send: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
 });

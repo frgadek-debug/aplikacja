@@ -4,7 +4,11 @@ export type Sheet =
   | { type: 'case'; id: string }
   | { type: 'conversation'; id: string; focusComposer?: boolean }
   | { type: 'newEvent'; mode: 'visit' | 'block' }
+  | { type: 'dayOff' }
+  | { type: 'settings'; section: SettingsSection }
   | null;
+
+export type SettingsSection = 'channels' | 'booking' | 'reminders' | 'quickReplies' | 'rules' | 'style';
 
 interface Toast {
   id: number;
