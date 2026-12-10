@@ -2,7 +2,7 @@
  * The morning briefing on Dziś (doc 5.7): a greeting by name and two or three sentences about the
  * day, put together by code from the calendar, the queue and the reminders.
  */
-import { addDays, formatTime } from '@terminai/core';
+import { formatTime } from '@terminai/core';
 import i18n from '../i18n';
 import { unconfirmed } from './reminders';
 import type { Clock } from './scheduling';
@@ -53,6 +53,3 @@ export function briefing({ waiting, events, conversations, clock, demo }: Briefi
   }
   return sentences.join(' ');
 }
-
-/** True when tomorrow already has entries, so the evening view can mention it. */
-export const hasTomorrow = (events: CalendarEvent[], clock: Clock) => events.some((e) => e.date === addDays(clock.date, 1));

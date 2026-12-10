@@ -74,6 +74,10 @@ export interface Conversation {
   /** Finished visits or jobs; autopilot books on its own only for regulars. */
   visits: number;
   messages: Message[];
+  /** The owner's note about this client for the AI ("prefers short messages", "gate code 1234"), doc 5.6. */
+  aiNote?: string;
+  /** What the conversation was before the owner marked the contact private, to restore it. */
+  beforePrivate?: { status: ConversationStatus; intent: Intent; aiDid?: string; clientNote: string };
 }
 
 export type ProposalKind = 'inspection' | 'reschedule' | 'warranty_visit';

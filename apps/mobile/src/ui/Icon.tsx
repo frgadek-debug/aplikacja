@@ -108,6 +108,28 @@ const shapes = {
       <Path d="M12 10.5v6M9 13.5h6" />
     </>
   ),
+  /** A shop front: the business profile. */
+  shop: (
+    <>
+      <Path d="M4 9.5L5.5 4h13L20 9.5" />
+      <Path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" />
+      <Path d="M5.5 11.5V20h13v-8.5M10 20v-5h4v5" />
+    </>
+  ),
+  /** A price tag: the price list. */
+  tag: (
+    <>
+      <Path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0z" />
+      <Circle cx="8" cy="8" r="1.4" />
+    </>
+  ),
+  /** An open book: what the AI knows. */
+  book: (
+    <>
+      <Path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2z" />
+      <Path d="M12 6.5v13" />
+    </>
+  ),
 } satisfies Record<string, ReactElement>;
 
 export type IconName = keyof typeof shapes;

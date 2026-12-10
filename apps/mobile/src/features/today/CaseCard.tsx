@@ -37,7 +37,7 @@ export function CaseCard({ c, width }: { c: PendingCase; width: number }) {
         <View style={{ flex: 1 }}>
           <Text variant="strong">{v.clientName}</Text>
           <Text variant="small" tone="muted">
-            {tr(`channels.${v.channel}`)}, {v.clientNote.toLowerCase()}
+            {[tr(`channels.${v.channel}`), v.clientNote.toLowerCase()].filter(Boolean).join(', ')}
           </Text>
         </View>
         <Text variant="small" tone="muted" tabular style={{ paddingTop: 2 }}>

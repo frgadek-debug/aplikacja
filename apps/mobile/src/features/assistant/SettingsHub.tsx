@@ -1,6 +1,7 @@
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
+import { hoursText } from '../../i18n/format';
 import { slugify } from '../../state/booking';
 import { useApp } from '../../state/store';
 import { CHANNELS, RULES } from '../../state/types';
@@ -13,6 +14,9 @@ import { Inset, SectionHeader } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
 
 const SECTIONS: { id: SettingsSection; icon: IconName }[] = [
+  { id: 'business', icon: 'shop' },
+  { id: 'prices', icon: 'tag' },
+  { id: 'knowledge', icon: 'book' },
   { id: 'reminders', icon: 'clock' },
   { id: 'quickReplies', icon: 'send' },
   { id: 'channels', icon: 'inbox' },
@@ -23,6 +27,12 @@ const SECTIONS: { id: SettingsSection; icon: IconName }[] = [
 
 export function sectionTitle(section: SettingsSection, tr: TFunction): string {
   switch (section) {
+    case 'business':
+      return tr('business.title');
+    case 'prices':
+      return tr('prices.title');
+    case 'knowledge':
+      return tr('knowledge.title');
     case 'channels':
       return tr('hub.channels');
     case 'booking':
@@ -42,13 +52,17 @@ export function sectionTitle(section: SettingsSection, tr: TFunction): string {
 function useSummaries(): Record<SettingsSection, string> {
   const { t: tr } = useTranslation();
   const settings = useApp((s) => s.settings);
-  const name = useApp((s) => s.business.profile.name);
   const inspections = useApp((s) => !!s.business.booking.windowsByTag.inspection);
+  const profile = useApp((s) => s.business.profile);
+  const hours = useApp((s) => s.business.workingHours);
   const own = CHANNELS.filter((c) => settings.channelModes[c] !== 'inherit').length;
   const rules = RULES.filter((r) => r.id !== 'inspection_windows' || inspections);
   return {
+    business: hoursText(hours) || tr('business.summary'),
+    prices: tr('prices.summary', { count: profile.services.length }),
+    knowledge: tr('knowledge.summary', { count: profile.faq.length }),
     channels: own ? tr('hub.channelsOwn', { count: own }) : tr('hub.channelsSame'),
-    booking: settings.bookingPage.enabled ? tr('booking.link', { slug: slugify(name) }) : tr('hub.bookingOff'),
+    booking: settings.bookingPage.enabled ? tr('booking.link', { slug: slugify(profile.name) }) : tr('hub.bookingOff'),
     reminders: settings.reminders.dayBefore ? tr('reminders.summaryOn') : tr('reminders.summaryOff'),
     quickReplies: tr('quickReplies.summary', { count: settings.quickReplies.length }),
     rules: tr('hub.rulesSummary', { on: rules.filter((r) => settings.rules[r.id]).length, total: rules.length }),

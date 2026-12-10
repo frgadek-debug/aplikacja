@@ -116,7 +116,7 @@ function CaseSheetBody({ c, onClose }: { c: PendingCase; onClose: () => void }) 
           iconLabel={tr('case.close')}
           onIcon={onClose}
           title={v.clientName}
-          sub={`${channel}, ${v.clientNote.toLowerCase()}`}
+          sub={[channel, v.clientNote.toLowerCase()].filter(Boolean).join(', ')}
         />
       }
       footer={

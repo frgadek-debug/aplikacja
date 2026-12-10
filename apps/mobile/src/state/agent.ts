@@ -45,13 +45,15 @@ export function agentSettings(s: Settings): AgentSettings {
   };
 }
 
-function clientCard(v: Conversation): ClientCard {
+/** What the agent knows about the client, including the owner's note for the AI. */
+export function clientCard(v: Conversation): ClientCard {
   return {
     id: v.id,
     name: v.clientName,
     status: v.intent === 'private' ? 'private' : v.visits > 0 ? 'client' : 'new',
     groups: v.intent === 'private' ? ['family'] : [],
     visits: v.visits,
+    notesForAi: v.aiNote,
     upcoming: [],
   };
 }

@@ -8,7 +8,7 @@ export type Sheet =
   | { type: 'settings'; section: SettingsSection }
   | null;
 
-export type SettingsSection = 'channels' | 'booking' | 'reminders' | 'quickReplies' | 'rules' | 'style';
+export type SettingsSection = 'business' | 'prices' | 'knowledge' | 'channels' | 'booking' | 'reminders' | 'quickReplies' | 'rules' | 'style';
 
 interface Toast {
   id: number;
