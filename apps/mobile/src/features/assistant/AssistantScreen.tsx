@@ -1,24 +1,18 @@
-import type { TFunction } from 'i18next';
 import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { inspectionTrackRecord } from '../../data/demo';
-import { priceLabel } from '../../i18n/format';
-import { slugify } from '../../state/booking';
+import { weekSavings } from '../../state/stats';
 import { useApp } from '../../state/store';
-import { CHANNELS, RULES, type Autonomy, type BusinessInfo, type ChannelMode, type RuleId, type StyleSettings } from '../../state/types';
+import type { Autonomy } from '../../state/types';
 import { useUi } from '../../state/ui';
 import { useTheme } from '../../theme/ThemeProvider';
 import { fonts, radius } from '../../theme/tokens';
-import { Bubble } from '../../ui/Bubble';
 import { Button } from '../../ui/Button';
-import { Segmented, Switch } from '../../ui/Controls';
-import { GroutList } from '../../ui/Grout';
-import { Icon } from '../../ui/Icon';
 import { Press } from '../../ui/Pressable';
 import { Header, Inset, Screen, SectionHeader } from '../../ui/Screen';
 import { Text } from '../../ui/Text';
-import { ChannelModePicker } from './ChannelModePicker';
+import { SettingsHub } from './SettingsHub';
 
 interface Level {
   short: string;
@@ -40,22 +34,8 @@ export function AssistantScreen() {
       <Header title={tr('assistant.title')} sub={tr('assistant.subtitle')} />
       {demo && !settings.trustAsked && <TrustAsk />}
       <AutonomyTrack />
-      <Inset style={{ gap: 14 }}>
-        <SectionHeader title={tr('assistant.channelsTitle')} />
-        <ChannelList />
-      </Inset>
-      <Inset style={{ gap: 14 }}>
-        <SectionHeader title={tr('booking.settingsTitle')} />
-        <BookingPageSettings />
-      </Inset>
-      <Inset style={{ gap: 14 }}>
-        <SectionHeader title={tr('assistant.rulesTitle')} />
-        <RuleList />
-      </Inset>
-      <Inset style={{ gap: 14 }}>
-        <SectionHeader title={tr('assistant.styleTitle')} />
-        <StyleEditor />
-      </Inset>
+      <SavingsCard />
+      <SettingsHub />
       <Inset style={{ gap: 10 }}>
         {demo && (
           <Button
@@ -78,6 +58,53 @@ export function AssistantScreen() {
         />
       </Inset>
     </Screen>
+  );
+}
+
+/** What the AI took off the owner's hands this week (doc 7.3, item 19). An estimate, and it says so. */
+function SavingsCard() {
+  const t = useTheme();
+  const { t: tr } = useTranslation();
+  const conversations = useApp((s) => s.conversations);
+  const demo = useApp((s) => s.business.demo);
+  const v = weekSavings(conversations, demo);
+  const hours = Math.floor(v.minutes / 60);
+  const minutes = v.minutes % 60;
+  const stats: [number, string][] = [
+    [v.replied, tr('savings.replied')],
+    [v.booked, tr('savings.booked')],
+    ...(v.outsideHours ? [[v.outsideHours, tr('savings.outsideHours')] as [number, string]] : []),
+  ];
+  return (
+    <Inset style={{ gap: 14 }}>
+      <SectionHeader title={tr('savings.title')} />
+      <View style={[styles.savings, { backgroundColor: t.tile, borderColor: t.grout }]}>
+        {v.minutes ? (
+          <>
+            <View style={{ gap: 4 }}>
+              <Text variant="h1" tabular>
+                {hours ? tr('savings.hours', { hours, minutes }) : tr('savings.minutesOnly', { minutes })}
+              </Text>
+              <Text tone="muted">{tr('savings.body')}</Text>
+            </View>
+            <View style={[styles.statRow, { borderTopColor: t.grout }]}>
+              {stats.map(([n, label]) => (
+                <View key={label} style={{ flex: 1, gap: 2 }}>
+                  <Text variant="h2" tone="cobalt" tabular>
+                    {n}
+                  </Text>
+                  <Text variant="small" tone="muted">
+                    {label}
+                  </Text>
+                </View>
+              ))}
+            </View>
+          </>
+        ) : (
+          <Text tone="muted">{tr('savings.empty')}</Text>
+        )}
+      </View>
+    </Inset>
   );
 }
 
@@ -196,189 +223,9 @@ function AutonomyTrack() {
   );
 }
 
-function ChannelList() {
-  const t = useTheme();
-  const { t: tr } = useTranslation();
-  const settings = useApp((s) => s.settings);
-  const setMode = useApp((s) => s.setChannelMode);
-  const levels = tr('assistant.levels', { returnObjects: true }) as Level[];
-  return (
-    <GroutList>
-      {CHANNELS.map((ch) => {
-        const mode = settings.channelModes[ch];
-        return (
-          <View key={ch} style={styles.li}>
-            <View style={[styles.chIcon, { backgroundColor: t.tile2 }]}>
-              <Icon name={ch} size={20} color={t.ink} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text variant="strong">{tr(`channels.${ch}`)}</Text>
-              <Text variant="small" tone="muted">
-                {mode === 'inherit' ? levels[settings.autonomy]!.short : tr('assistant.channelModes.custom')}
-              </Text>
-            </View>
-            <ChannelModePicker
-              label={tr(`channels.${ch}`)}
-              value={mode}
-              options={[['inherit', tr('assistant.channelModes.inherit')], ...levels.map((l, i) => [i as Autonomy, l.short] as [ChannelMode, string])]}
-              onChange={(m) => setMode(ch, m)}
-            />
-          </View>
-        );
-      })}
-    </GroutList>
-  );
-}
-
-/** The public booking page (doc 5.9): on or off, instant or held for the owner, and the link. */
-function BookingPageSettings() {
-  const t = useTheme();
-  const { t: tr } = useTranslation();
-  const router = useRouter();
-  const page = useApp((s) => s.settings.bookingPage);
-  const set = useApp((s) => s.setBookingPage);
-  const name = useApp((s) => s.business.profile.name);
-  const quote = useApp((s) => s.business.profile.industry === 'trades');
-  return (
-    <GroutList>
-      <View style={styles.li}>
-        <View style={{ flex: 1 }}>
-          <Text variant="strong">{tr(quote ? 'booking.settingsOnQuote' : 'booking.settingsOn')}</Text>
-          <Text variant="small" tone="muted">
-            {tr(quote ? 'booking.settingsQuoteBody' : 'booking.settingsOnBody')}
-          </Text>
-        </View>
-        <Switch label={tr(quote ? 'booking.settingsOnQuote' : 'booking.settingsOn')} value={page.enabled} onChange={(enabled) => set({ enabled })} />
-      </View>
-      {page.enabled && !quote && (
-        <View style={styles.li}>
-          <View style={{ flex: 1 }}>
-            <Text variant="strong">{tr('booking.settingsInstant')}</Text>
-            <Text variant="small" tone="muted">
-              {tr('booking.settingsInstantBody')}
-            </Text>
-          </View>
-          <Switch label={tr('booking.settingsInstant')} value={page.instant} onChange={(instant) => set({ instant })} />
-        </View>
-      )}
-      {page.enabled && (
-        <View style={[styles.li, { flexWrap: 'wrap' }]}>
-          <Text selectable variant="strong" style={{ flex: 1, minWidth: 160, color: t.cobalt }}>
-            {tr('booking.link', { slug: slugify(name) })}
-          </Text>
-          <Button label={tr('booking.open')} onPress={() => router.push('/book')} />
-        </View>
-      )}
-    </GroutList>
-  );
-}
-
-function RuleList() {
-  const { t: tr } = useTranslation();
-  const rules = useApp((s) => s.settings.rules);
-  const toggle = useApp((s) => s.toggleRule);
-  // Inspection windows only exist for trades; elsewhere the price rule has no inspection to offer.
-  const inspections = useApp((s) => !!s.business.booking.windowsByTag.inspection);
-  const body = (id: RuleId) => (id === 'price_ranges' && !inspections ? tr('assistant.rules.price_ranges.bodyGeneric') : tr(`assistant.rules.${id}.body`));
-  return (
-    <GroutList>
-      {RULES.filter((r) => r.id !== 'inspection_windows' || inspections).map((r) => (
-        <View key={r.id} style={styles.li}>
-          <View style={{ flex: 1 }}>
-            <Text variant="strong">{tr(`assistant.rules.${r.id}.title`)}</Text>
-            <Text variant="small" tone="muted">
-              {body(r.id)}
-            </Text>
-          </View>
-          <Switch label={tr(`assistant.rules.${r.id}.title`)} value={rules[r.id]} disabled={r.locked} onChange={() => toggle(r.id)} />
-        </View>
-      ))}
-    </GroutList>
-  );
-}
-
-function StyleEditor() {
-  const { t: tr } = useTranslation();
-  const style = useApp((s) => s.settings.style);
-  const autonomy = useApp((s) => s.settings.autonomy);
-  const setStyle = useApp((s) => s.setStyle);
-  const disclosure = useApp((s) => s.settings.draftDisclosure);
-  const business = useApp((s) => s.business);
-  const setDisclosure = useApp((s) => s.setDraftDisclosure);
-  const aiSends = autonomy >= 2;
-  const aiSigned = aiSends || disclosure;
-  const field = <K extends keyof StyleSettings>(key: K, label: string, options: [StyleSettings[K], string][]) => (
-    <View style={styles.fld}>
-      <Text variant="label" tone="muted">
-        {label}
-      </Text>
-      <Segmented value={style[key]} options={options} onChange={(v) => setStyle({ [key]: v } as Partial<StyleSettings>)} />
-    </View>
-  );
-  return (
-    <GroutList>
-      {field('form', tr('assistant.form'), [
-        ['formal', tr('assistant.forms.formal')],
-        ['informal', tr('assistant.forms.informal')],
-        ['mirror', tr('assistant.forms.mirror')],
-      ])}
-      {field('length', tr('assistant.length'), [
-        ['short', tr('assistant.lengths.short')],
-        ['normal', tr('assistant.lengths.normal')],
-        ['detailed', tr('assistant.lengths.detailed')],
-      ])}
-      {field('emoji', tr('assistant.emoji'), [
-        ['never', tr('assistant.emojis.never')],
-        ['sparingly', tr('assistant.emojis.sparingly')],
-      ])}
-      <View style={styles.fld}>
-        <Text variant="label" tone="muted">
-          {tr(business.demo ? 'assistant.previewLabel' : 'assistant.previewLabelGeneric')}
-        </Text>
-        <Bubble kind={aiSends ? 'ai' : 'owner'} text={stylePreview(style, aiSigned, business, tr)} />
-        <Text variant="small" tone="muted">
-          {tr(aiSends ? 'assistant.aiSignsHint' : 'assistant.ownerSignsHint')}
-          {style.form === 'mirror' ? tr('assistant.mirrorHint') : ''}
-        </Text>
-      </View>
-      <View style={styles.li}>
-        <View style={{ flex: 1 }}>
-          <Text variant="strong">{tr('assistant.disclosureTitle')}</Text>
-          <Text variant="small" tone="muted">
-            {aiSends ? tr('assistant.disclosureLocked') : disclosure ? tr('assistant.disclosureOn', { signature: business.profile.aiSignature }) : tr('assistant.disclosureOff')}
-          </Text>
-        </View>
-        <Switch label={tr('assistant.disclosureTitle')} value={aiSigned} disabled={aiSends} onChange={setDisclosure} />
-      </View>
-    </GroutList>
-  );
-}
-
-/**
- * Preview of a typical answer in the chosen style. The real text comes from the AI using the style
- * guide. The demo tiler gets his own wording; other businesses get one built from their price list.
- */
-function stylePreview(style: StyleSettings, aiSigned: boolean, business: BusinessInfo, tr: TFunction): string {
-  const informal = style.form === 'informal';
-  const signature = aiSigned ? business.profile.aiSignature : business.profile.ownerSignature;
-  let text: string;
-  if (business.demo) {
-    text = tr(informal ? 'assistant.preview.informalOpen' : 'assistant.preview.formalOpen') + tr('assistant.preview.core');
-    if (style.length !== 'short') text += tr(informal ? 'assistant.preview.informalMore' : 'assistant.preview.formalMore');
-    if (style.length === 'detailed') text += tr('assistant.preview.detail');
-  } else {
-    const services = business.profile.services;
-    const priced = services.find((s) => s.price.type !== 'free' && s.price.type !== 'quote') ?? services[0];
-    text = tr(informal ? 'assistant.previewGeneric.informalOpen' : 'assistant.previewGeneric.formalOpen');
-    if (priced) text += tr('assistant.previewGeneric.core', { service: priced.name, price: priceLabel(priced.price) });
-    if (style.length !== 'short') text += tr('assistant.previewGeneric.more');
-    if (style.length === 'detailed') text += tr('assistant.previewGeneric.detail');
-  }
-  if (style.emoji === 'sparingly') text += tr('assistant.preview.emoji');
-  return `${text}\n\n${signature}`;
-}
-
 const styles = StyleSheet.create({
+  savings: { borderRadius: radius.xl, borderWidth: 1, padding: 18, gap: 16 },
+  statRow: { flexDirection: 'row', gap: 12, borderTopWidth: 1, paddingTop: 14 },
   ask: { borderRadius: radius.xl, borderWidth: 1, padding: 18, gap: 14 },
   forty: { gap: 2, padding: 2, borderRadius: 5 },
   fortyRow: { flexDirection: 'row', gap: 2 },

@@ -145,6 +145,22 @@ function EventTile({ e }: { e: CalendarEvent }) {
           {tr(request ? 'timeline.requestNote' : e.holdNote === 'moved' ? 'timeline.movedNote' : 'timeline.holdNote')}
         </Text>
       )}
+      {!hold && e.reminder && <ReminderMark state={e.reminder} />}
+    </View>
+  );
+}
+
+/** Whether the client confirmed after the reminder (doc 5.8). */
+function ReminderMark({ state }: { state: NonNullable<CalendarEvent['reminder']> }) {
+  const t = useTheme();
+  const { t: tr } = useTranslation();
+  const ok = state === 'confirmed';
+  return (
+    <View style={styles.mark}>
+      <Icon name={ok ? 'check' : 'clock'} size={15} color={ok ? t.cobalt : t.chalk} strokeWidth={2.4} />
+      <Text variant="label" tone={ok ? 'cobalt' : 'chalk'} style={{ fontSize: 13.5 }}>
+        {tr(ok ? 'reminders.confirmed' : 'reminders.waiting')}
+      </Text>
     </View>
   );
 }
@@ -169,6 +185,7 @@ const styles = StyleSheet.create({
   time: { width: 50, alignItems: 'flex-end', paddingTop: 12 },
   ev: { flex: 1, borderRadius: radius.md, paddingVertical: 12, paddingLeft: 16, paddingRight: 14, marginBottom: 8, borderWidth: 1, overflow: 'hidden' },
   edge: { position: 'absolute', left: 0, top: 0, bottom: 0, width: 5, overflow: 'hidden' },
+  mark: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 6 },
   drive: { flex: 1, flexDirection: 'row', gap: 8, alignItems: 'center', paddingTop: 2, paddingBottom: 10 },
   free: { borderRadius: radius.md, paddingVertical: 11, paddingHorizontal: 14, marginBottom: 8, borderWidth: 1, overflow: 'hidden' },
   nowLine: { flex: 1, flexDirection: 'row', alignItems: 'center', marginTop: 2, marginBottom: 10 },

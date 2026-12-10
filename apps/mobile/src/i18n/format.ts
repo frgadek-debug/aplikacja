@@ -2,7 +2,7 @@ import { addDays, dayOfMonth, formatTime, monthOf, weekdayOf, type LocalDate, ty
 import type { PriceSpec } from '@terminai/agent';
 import i18n from './index';
 
-const list = (key: 'weekdays' | 'weekdaysAcc' | 'weekdaysShort' | 'monthsGen' | 'months'): string[] =>
+const list = (key: 'weekdays' | 'weekdaysAcc' | 'weekdaysAt' | 'weekdaysShort' | 'monthsGen' | 'months'): string[] =>
   i18n.t(`dates.${key}`, { returnObjects: true }) as string[];
 
 export const capitalize = (s: string) => (s ? s[0]!.toUpperCase() + s.slice(1) : s);
@@ -38,6 +38,19 @@ export function slotPhrase(date: LocalDate, start: Minutes): string {
     time: formatTime(start),
   });
 }
+
+/** "we wtorek 8 grudnia o 16:00": the slot with its preposition, for replies ("Mogę przyjechać ..."). */
+export function atSlot(date: LocalDate, start: Minutes): string {
+  return i18n.t('dates.slotPhrase', {
+    weekday: list('weekdaysAt')[weekdayOf(date)],
+    day: dayOfMonth(date),
+    month: list('monthsGen')[monthOf(date) - 1],
+    time: formatTime(start),
+  });
+}
+
+/** Lower-cases the first letter, for a title used inside a sentence ("przypominamy: oględziny kuchni"). */
+export const lowerFirst = (s: string) => (s ? s[0]!.toLocaleLowerCase('pl') + s.slice(1) : s);
 
 /** "dziś", "jutro" or "czwartek 10.12" */
 export function relativeDay(date: LocalDate, today: LocalDate): string {

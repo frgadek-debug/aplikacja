@@ -25,7 +25,22 @@ export interface CalendarEvent {
   /** For holds: why it is tentative. */
   holdNote?: 'awaiting_client' | 'moved' | 'request';
   tag?: string;
+  /** Who the entry is for; reminders, thank-you notes and the day-off messages go to them. */
+  client?: EventClient;
+  /** For a day of a multi-day job. */
+  jobId?: string;
+  /** Reminder and confirmation (doc 5.8). Missing: nothing sent yet. */
+  reminder?: ReminderState;
 }
+
+export interface EventClient {
+  name: string;
+  /** The conversation messages go to; a new SMS conversation is started when missing. */
+  conversationId?: string;
+}
+
+/** sent: reminder out, no answer yet; resent: the second one too; confirmed: the client answered yes (or told the owner). */
+export type ReminderState = 'sent' | 'resent' | 'confirmed';
 
 /** A job spanning several working days, shown as a band over the week. */
 export interface Job {
@@ -141,6 +156,17 @@ export interface StyleSettings {
   emoji: 'never' | 'sparingly';
 }
 
+export interface ReminderSettings {
+  /** Reminder with a request to confirm, 24 hours before (doc 5.8: on by default). */
+  dayBefore: boolean;
+  /** A second reminder 2 hours before, only when the client has not confirmed. */
+  twoHours: boolean;
+  /** Thank-you note after a finished visit or job, with the review link when there is one. */
+  afterVisit: boolean;
+  /** Link to the business's Google reviews. Every client gets the same note (Google forbids asking selectively). */
+  reviewLink: string;
+}
+
 export interface Settings {
   autonomy: Autonomy;
   channelModes: Record<ChannelType, ChannelMode>;
@@ -150,6 +176,9 @@ export interface Settings {
   draftDisclosure: boolean;
   trustAsked: boolean;
   bookingPage: BookingPageSettings;
+  reminders: ReminderSettings;
+  /** The owner's own ready answers, one tap away in every conversation. */
+  quickReplies: string[];
 }
 
 export interface Place {

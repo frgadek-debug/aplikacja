@@ -14,7 +14,6 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
   const { t: tr } = useTranslation();
   const open = useUi((s) => s.fabOpen);
   const setOpen = useUi((s) => s.setFab);
-  const toast = useUi((s) => s.showToast);
   const openSheet = useUi((s) => s.openSheet);
   const trades = useTradesWording();
 
@@ -37,10 +36,7 @@ export function Fab({ bottom, right }: { bottom: number; right: number }) {
         <View accessibilityRole="menu" style={[styles.menu, { backgroundColor: t.tile, bottom: bottom + 68, right }]}>
           {item('visit', tr('fab.addVisit'), tr(trades ? 'fab.addVisitSub' : 'fab.addVisitSubGeneric'), () => openSheet({ type: 'newEvent', mode: 'visit' }))}
           {item('lock', tr('fab.block'), tr('fab.blockSub'), () => openSheet({ type: 'newEvent', mode: 'block' }))}
-          {item('sick', tr('fab.sick'), tr('fab.sickSub'), () => {
-            setOpen(false);
-            toast(tr('toast.sick'));
-          })}
+          {item('sick', tr('fab.sick'), tr('fab.sickSub'), () => openSheet({ type: 'dayOff' }))}
         </View>
       )}
       <Press

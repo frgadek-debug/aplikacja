@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { capitalize, longDay } from '../../i18n/format';
 import { slugify } from '../../state/booking';
+import { briefing, greeting } from '../../state/briefing';
+import { affectedBy } from '../../state/dayOff';
+import { unconfirmed } from '../../state/reminders';
 import { useApp } from '../../state/store';
 import { useUi } from '../../state/ui';
 import { useTheme } from '../../theme/ThemeProvider';
@@ -17,6 +20,7 @@ import { Timeline } from '../calendar/Timeline';
 import { CaseDeck } from './CaseDeck';
 import { JobProgress } from './JobProgress';
 import { RequestList } from './RequestList';
+import { UnconfirmedList } from './UnconfirmedList';
 import { formatTime } from '@terminai/core';
 
 export function TodayScreen() {
@@ -35,12 +39,11 @@ export function TodayScreen() {
   // A business that has not received anything yet gets first steps instead of an overnight summary.
   const fresh = conversations.length === 0 && cases.length === 0;
 
+  const business = useApp((s) => s.business);
   const handled = conversations.filter((c) => c.aiDid);
-  const replied = handled.filter((c) => c.status === 'ai_replied').length;
-  const skipped = handled.length - replied;
-  const received = tr(demo ? 'today.overnight' : 'today.received', { count: conversations.length });
-  const summary = handled.length ? `${received} ${tr('today.aiTally', { replied, skipped })}` : received;
   const n = cases.length + requests.length;
+  const risky = unconfirmed(events, clock);
+  const canTakeDayOff = affectedBy(clock.date, events, clock).length > 0;
   const nextToday = events.filter((e) => e.date === clock.date && e.start > clock.minutes).sort((a, b) => a.start - b.start)[0];
   const job = jobs.find((j) => j.days.includes(clock.date));
 
@@ -48,8 +51,8 @@ export function TodayScreen() {
     <Screen>
       <Header
         kicker={capitalize(longDay(clock.date))}
-        title={fresh ? tr('today.newTitle') : n ? tr('today.waiting', { count: n }) : tr('today.allDone')}
-        sub={fresh ? tr('today.newSub') : summary}
+        title={fresh ? tr('today.newTitle') : greeting(business, clock)}
+        sub={fresh ? tr('today.newSub') : briefing({ waiting: n, events, conversations, clock, demo })}
       />
 
       {fresh ? (
@@ -69,10 +72,24 @@ export function TodayScreen() {
 
       {requests.length > 0 && <RequestList requests={requests} />}
 
+      {risky.length > 0 && <UnconfirmedList events={risky} />}
+
       <Inset style={{ gap: 14 }}>
         <SectionHeader title={tr('today.plan')} action={<LinkButton label={tr('today.wholeWeek')} onPress={() => router.navigate('/calendar')} />} />
         {job && <JobProgress job={job} today={clock.date} />}
         <Timeline date={clock.date} events={events} now={clock.minutes} />
+        {canTakeDayOff && (
+          <Press accessibilityRole="button" onPress={() => openSheet({ type: 'dayOff' })} style={[styles.dayOff, { borderColor: t.grout }]}>
+            <Icon name="sick" size={22} color={t.ink} />
+            <View style={{ flex: 1 }}>
+              <Text variant="strong">{tr('dayOff.button')}</Text>
+              <Text variant="small" tone="muted">
+                {tr('dayOff.buttonBody')}
+              </Text>
+            </View>
+            <Icon name="right" size={20} color={t.muted} />
+          </Press>
+        )}
       </Inset>
 
       {handled.length > 0 && (
@@ -174,5 +191,6 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, minHeight: 58 },
   mark: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   num: { width: 30, height: 30, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  dayOff: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 58, paddingVertical: 10, paddingHorizontal: 14, borderRadius: radius.md, borderWidth: 1, borderStyle: 'dashed' },
   soon: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 7, paddingVertical: 2 },
 });

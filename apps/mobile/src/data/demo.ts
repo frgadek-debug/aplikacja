@@ -52,20 +52,35 @@ const ev = (
   extra: Partial<CalendarEvent> = {},
 ): CalendarEvent => ({ id, date, start: parseTime(s), end: parseTime(e), kind, title, detail, place, ...extra });
 
+const kowalscy: Partial<CalendarEvent> = { jobId: 'kowalscy', client: { name: 'Barbara Kowalska' } };
+const dabrowscy: Partial<CalendarEvent> = { jobId: 'dabrowscy', client: { name: 'Ewa Dąbrowska' } };
+
 export const events: CalendarEvent[] = [
-  ev('e1', '2026-12-07', '08:00', '15:00', 'job', 'Łazienka Kowalskich: płytki na ścianach', 'ul. Długa 5', 'dluga'),
-  ev('e2', '2026-12-08', '08:00', '14:00', 'job', 'Fugowanie łazienki', 'ul. Długa 5, Kowalscy', 'dluga'),
-  ev('e3', '2026-12-08', '15:00', '15:45', 'visit', 'Oględziny kuchni', 'ul. Polna 2, pani Nowak', 'polna', { tag: 'inspection' }),
-  ev('e4', '2026-12-09', '08:00', '12:00', 'job', 'Silikonowanie i odbiór łazienki', 'ul. Długa 5, Kowalscy', 'dluga'),
+  ev('e1', '2026-12-07', '08:00', '15:00', 'job', 'Łazienka Kowalskich: płytki na ścianach', 'ul. Długa 5', 'dluga', { ...kowalscy, reminder: 'confirmed' }),
+  ev('e2', '2026-12-08', '08:00', '14:00', 'job', 'Fugowanie łazienki', 'ul. Długa 5, Kowalscy', 'dluga', kowalscy),
+  ev('e3', '2026-12-08', '15:00', '15:45', 'visit', 'Oględziny kuchni', 'ul. Polna 2, pani Nowak', 'polna', {
+    tag: 'inspection',
+    client: { name: 'Anna Nowak', conversationId: 'an' },
+    reminder: 'sent', // reminded yesterday at 15:00, asked about prices but did not confirm
+  }),
+  ev('e4', '2026-12-09', '08:00', '12:00', 'job', 'Silikonowanie i odbiór łazienki', 'ul. Długa 5, Kowalscy', 'dluga', kowalscy),
   ev('e5', '2026-12-09', '13:00', '14:00', 'block', 'Odbiór kleju z hurtowni', 'Czas zablokowany', 'hurtownia'),
-  ev('e6', '2026-12-10', '08:00', '15:00', 'job', 'Kuchnia Lisów: płytki nad blatem', 'ul. Grójecka 41, Piotr Lis', 'grojecka'),
-  ev('kam', '2026-12-11', '08:00', '12:00', 'job', 'Fugowanie tarasu', 'ul. Mokotowska 12, Kamińscy', 'mokotowska'),
-  ev('e8', '2026-12-15', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: skuwanie', 'ul. Kasprzaka 7, dzień 1 z 6', 'kasprzaka'),
-  ev('e9', '2026-12-16', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: hydroizolacja', 'ul. Kasprzaka 7, dzień 2 z 6', 'kasprzaka'),
-  ev('e10', '2026-12-17', '08:00', '15:00', 'block', 'Schnięcie u Dąbrowskich', 'Przerwa technologiczna, można umawiać oględziny', 'kasprzaka', { transparent: true }),
-  ev('e11', '2026-12-18', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: płytki na podłodze', 'ul. Kasprzaka 7, dzień 3 z 6', 'kasprzaka'),
-  ev('e12', '2026-12-21', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: płytki na ścianach', 'ul. Kasprzaka 7, dzień 4 z 6', 'kasprzaka'),
-  ev('e13', '2026-12-22', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: fugowanie i odbiór', 'ul. Kasprzaka 7, dzień 6 z 6', 'kasprzaka'),
+  ev('e6', '2026-12-10', '08:00', '15:00', 'job', 'Kuchnia Lisów: płytki nad blatem', 'ul. Grójecka 41, Piotr Lis', 'grojecka', {
+    client: { name: 'Piotr Lis', conversationId: 'pl' },
+    reminder: 'confirmed',
+  }),
+  ev('kam', '2026-12-11', '08:00', '12:00', 'job', 'Fugowanie tarasu', 'ul. Mokotowska 12, Kamińscy', 'mokotowska', {
+    client: { name: 'Tomasz Kamiński', conversationId: 'tk' },
+  }),
+  ev('e8', '2026-12-15', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: skuwanie', 'ul. Kasprzaka 7, dzień 1 z 6', 'kasprzaka', dabrowscy),
+  ev('e9', '2026-12-16', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: hydroizolacja', 'ul. Kasprzaka 7, dzień 2 z 6', 'kasprzaka', dabrowscy),
+  ev('e10', '2026-12-17', '08:00', '15:00', 'block', 'Schnięcie u Dąbrowskich', 'Przerwa technologiczna, można umawiać oględziny', 'kasprzaka', {
+    transparent: true,
+    jobId: 'dabrowscy',
+  }),
+  ev('e11', '2026-12-18', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: płytki na podłodze', 'ul. Kasprzaka 7, dzień 3 z 6', 'kasprzaka', dabrowscy),
+  ev('e12', '2026-12-21', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: płytki na ścianach', 'ul. Kasprzaka 7, dzień 4 z 6', 'kasprzaka', dabrowscy),
+  ev('e13', '2026-12-22', '08:00', '15:00', 'job', 'Łazienka Dąbrowskich: fugowanie i odbiór', 'ul. Kasprzaka 7, dzień 6 z 6', 'kasprzaka', dabrowscy),
 ];
 
 export const jobs: Job[] = [
@@ -133,10 +148,19 @@ export const conversations: Conversation[] = [
     status: 'ai_replied',
     clientNote: 'Oględziny kuchni dziś o 15:00',
     intent: 'price_question',
-    aiDid: 'Podało widełki z cennika i potwierdziło dzisiejsze oględziny',
+    aiDid: 'Podało widełki z cennika. Oględzin jeszcze nie potwierdziła',
     messages: [
-      { author: 'client', at: at(YESTERDAY, '22:58'), text: 'Dobry wieczór, ile mniej więcej kosztuje metr płytek w kuchni? Do zobaczenia jutro o 15.' },
-      { author: 'ai', at: at(YESTERDAY, '23:02'), text: `Dobry wieczór! Za układanie płytek nad blatem biorę od 90 do 140 zł/m², zależnie od formatu płytek. Dokładną cenę podam jutro na miejscu. Do zobaczenia o 15:00 na Polnej.\n\n${business.aiSignature}` },
+      {
+        author: 'ai',
+        at: at(YESTERDAY, '15:00'),
+        text: `Dzień dobry, przypominamy o terminie: Oględziny kuchni, wtorek 8 grudnia o 15:00, ul. Polna 2. Prosimy odpisać TAK, aby potwierdzić, albo ZMIEŃ, aby przełożyć.\n\n${business.aiSignature}`,
+      },
+      { author: 'client', at: at(YESTERDAY, '22:58'), text: 'Dobry wieczór, ile mniej więcej kosztuje metr płytek w kuchni?' },
+      {
+        author: 'ai',
+        at: at(YESTERDAY, '23:02'),
+        text: `Dobry wieczór! Za układanie płytek nad blatem biorę od 90 do 140 zł/m², zależnie od formatu płytek. Dokładną cenę podam na miejscu. Czy jutrzejsze oględziny o 15:00 są aktualne?\n\n${business.aiSignature}`,
+      },
     ],
   },
   {
@@ -212,7 +236,7 @@ export const cases: PendingCase[] = [
       detail: 'Joanna Wiśniewska, Ochota',
       inspectionWindows: true,
     },
-    draftTemplate: 'Dzień dobry, dziękuję za wiadomość. Mogę przyjechać na oględziny w {{slot}}. Oględziny trwają ok. 30 minut i są bezpłatne.\n\nCzy ten termin Pani pasuje? Proszę też o dokładny adres i, jeśli to możliwe, kilka zdjęć łazienki.\n\nPozdrawiam,\n{{signature}}',
+    draftTemplate: 'Dzień dobry, dziękuję za wiadomość. Mogę przyjechać na oględziny {{slot}}. Oględziny trwają ok. 30 minut i są bezpłatne.\n\nCzy ten termin Pani pasuje? Proszę też o dokładny adres i, jeśli to możliwe, kilka zdjęć łazienki.\n\nPozdrawiam,\n{{signature}}',
     selected: 0,
     editedText: null,
   },
@@ -232,7 +256,7 @@ export const cases: PendingCase[] = [
       moveEventId: 'kam',
       preferences: { notBefore: '2026-12-14', timeOfDay: ['morning'] },
     },
-    draftTemplate: 'Dzień dobry Panie Tomaszu, nie ma problemu. Mogę przyjść z fugowaniem tarasu w {{slot}}, zajmie to ok. 4 godziny.\n\nCzy ten termin Panu pasuje? Piątkowy termin zwalniam.\n\nPozdrawiam,\n{{signature}}',
+    draftTemplate: 'Dzień dobry Panie Tomaszu, nie ma problemu. Mogę przyjść z fugowaniem tarasu {{slot}}, zajmie to ok. 4 godziny.\n\nCzy ten termin Panu pasuje? Piątkowy termin zwalniam.\n\nPozdrawiam,\n{{signature}}',
     selected: 0,
     editedText: null,
   },
@@ -250,7 +274,7 @@ export const cases: PendingCase[] = [
       title: 'Poprawka gwarancyjna',
       detail: 'Krystyna Zielińska, ul. Sienna 70',
     },
-    draftTemplate: 'Dzień dobry Pani Krystyno, bardzo przepraszam za kłopot. Oczywiście przyjadę i to poprawię w ramach gwarancji.\n\nMogę być w {{slot}}. Czy będzie Pani wtedy w domu?\n\nPozdrawiam,\n{{signature}}',
+    draftTemplate: 'Dzień dobry Pani Krystyno, bardzo przepraszam za kłopot. Oczywiście przyjadę i to poprawię w ramach gwarancji.\n\nMogę być {{slot}}. Czy będzie Pani wtedy w domu?\n\nPozdrawiam,\n{{signature}}',
     selected: 0,
     editedText: null,
   },
@@ -264,7 +288,20 @@ export const settings: Settings = {
   draftDisclosure: true,
   trustAsked: false,
   bookingPage: { enabled: true, instant: false },
+  reminders: { dayBefore: true, twoHours: false, afterVisit: true, reviewLink: 'g.page/r/wojcik-plytki' },
+  quickReplies: [
+    'Jestem na budowie, oddzwonię po 17:00.',
+    'Proszę o kilka zdjęć i wymiary, przygotuję wycenę.',
+    'Oględziny są bezpłatne i trwają ok. 30 minut.',
+    'Dziękuję, do zobaczenia!',
+  ],
 };
+
+/**
+ * What the AI did in the demo's last seven days (feeds "time saved"). A real business gets these
+ * numbers from the AI log (doc 7.3, item 19).
+ */
+export const weekStats = { replied: 23, booked: 6, outsideHours: 9 };
 
 /** Price list and knowledge base the AI may quote from (doc 5.3.7: prices only from here). */
 export const services: AgentService[] = [
